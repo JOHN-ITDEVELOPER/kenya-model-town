@@ -292,7 +292,10 @@ export default function App() {
       if (u) {
         syncUserProfileOnLogin(u)
           .then((profile) => {
-            if (profile?.welcomeEmailStatus === 'PENDING') {
+            if (
+              profile?.welcomeEmailStatus === 'PENDING' ||
+              profile?.welcomeEmailStatus === 'FAILED'
+            ) {
               return sendPendingWelcomeEmail(u);
             }
             return undefined;

@@ -44,7 +44,15 @@ service cloud.firestore {
             'passExpiresAt',
             'role',
             'welcomeEmailStatus',
-            'welcomeEmailSentAt'
+            'welcomeEmailSentAt',
+            'welcomeEmailError',
+            'welcomeEmailLastAttemptAt',
+            'welcomeEmailProviderId',
+            'emailNotificationStatus',
+            'emailNotificationError',
+            'emailNotificationUpdatedAt',
+            'emailNotificationSentAt',
+            'emailNotificationProviderId'
           ])
       );
 

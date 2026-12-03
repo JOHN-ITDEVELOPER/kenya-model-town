@@ -50,6 +50,10 @@ async function sendResendEmail({ to, subject, html, text, idempotencyKey }) {
     );
   }
 
+  console.info('Resend accepted transactional email.', {
+    id: result.id || null,
+    subject
+  });
   return result;
 }
 
@@ -170,7 +174,7 @@ export async function deliverPaymentStatusEmail(adminDb, checkoutRequestId, paym
       ].join('\n');
 
   try {
-    await sendResendEmail({
+    const delivery = await sendResendEmail({
       to: payment.userEmail,
       subject,
       html,
@@ -184,13 +188,45 @@ export async function deliverPaymentStatusEmail(adminDb, checkoutRequestId, paym
           name: adminDb.docName('payments', checkoutRequestId),
           fields: toFirestoreFields({
             emailNotificationStatus: 'SENT',
-            emailNotificationSentAt: fsTimestamp(new Date())
+            emailNotificationSentAt: fsTimestamp(new Date()),
+            emailNotificationProviderId: delivery.id || null,
+            emailNotificationError: null
           })
         },
-        updateMask: { fieldPaths: ['emailNotificationStatus', 'emailNotificationSentAt'] }
+        updateMask: {
+          fieldPaths: [
+            'emailNotificationStatus',
+            'emailNotificationSentAt',
+            'emailNotificationProviderId',
+            'emailNotificationError'
+          ]
+        }
       }
     ]);
   } catch (err) {
     console.error(`Could not send payment email for ${checkoutRequestId}:`, err);
+    try {
+      await adminDb.commitWrites([
+        {
+          update: {
+            name: adminDb.docName('payments', checkoutRequestId),
+            fields: toFirestoreFields({
+              emailNotificationStatus: 'FAILED',
+              emailNotificationError: String(err.message || 'Email delivery failed.').slice(0, 300),
+              emailNotificationUpdatedAt: fsTimestamp(new Date())
+            })
+          },
+          updateMask: {
+            fieldPaths: [
+              'emailNotificationStatus',
+              'emailNotificationError',
+              'emailNotificationUpdatedAt'
+            ]
+          }
+        }
+      ]);
+    } catch (recordErr) {
+      console.error(`Could not record payment email failure for ${checkoutRequestId}:`, recordErr);
+    }
   }
 }

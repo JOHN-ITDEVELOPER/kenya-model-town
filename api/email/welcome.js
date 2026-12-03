@@ -24,15 +24,59 @@ export default async function handler(req, res) {
     }
 
     const user = userSnap.data;
-    if (user.welcomeEmailStatus !== 'PENDING') {
+    if (!['PENDING', 'FAILED'].includes(user.welcomeEmailStatus)) {
       return res.status(200).json({ sent: false, status: user.welcomeEmailStatus || 'NOT_PENDING' });
     }
 
-    await sendWelcomeEmail({
-      uid: decodedUser.uid,
-      email: decodedUser.email,
-      displayName: user.displayName || decodedUser.name
-    });
+    await adminDb.commitWrites([
+      {
+        update: {
+          name: adminDb.docName('users', decodedUser.uid),
+          fields: toFirestoreFields({
+            welcomeEmailStatus: 'PENDING',
+            welcomeEmailLastAttemptAt: fsTimestamp(new Date()),
+            welcomeEmailError: null
+          })
+        },
+        updateMask: {
+          fieldPaths: [
+            'welcomeEmailStatus',
+            'welcomeEmailLastAttemptAt',
+            'welcomeEmailError'
+          ]
+        }
+      }
+    ]);
+
+    let delivery;
+    try {
+      delivery = await sendWelcomeEmail({
+        uid: decodedUser.uid,
+        email: decodedUser.email,
+        displayName: user.displayName || decodedUser.name
+      });
+    } catch (err) {
+      await adminDb.commitWrites([
+        {
+          update: {
+            name: adminDb.docName('users', decodedUser.uid),
+            fields: toFirestoreFields({
+              welcomeEmailStatus: 'FAILED',
+              welcomeEmailError: String(err.message || 'Email delivery failed.').slice(0, 300),
+              welcomeEmailLastAttemptAt: fsTimestamp(new Date())
+            })
+          },
+          updateMask: {
+            fieldPaths: [
+              'welcomeEmailStatus',
+              'welcomeEmailError',
+              'welcomeEmailLastAttemptAt'
+            ]
+          }
+        }
+      ]);
+      throw err;
+    }
 
     await adminDb.commitWrites([
       {
@@ -40,14 +84,27 @@ export default async function handler(req, res) {
           name: adminDb.docName('users', decodedUser.uid),
           fields: toFirestoreFields({
             welcomeEmailStatus: 'SENT',
-            welcomeEmailSentAt: fsTimestamp(new Date())
+            welcomeEmailSentAt: fsTimestamp(new Date()),
+            welcomeEmailError: null,
+            welcomeEmailProviderId: delivery.id || null
           })
         },
-        updateMask: { fieldPaths: ['welcomeEmailStatus', 'welcomeEmailSentAt'] }
+        updateMask: {
+          fieldPaths: [
+            'welcomeEmailStatus',
+            'welcomeEmailSentAt',
+            'welcomeEmailError',
+            'welcomeEmailProviderId'
+          ]
+        }
       }
     ]);
 
-    return res.status(200).json({ sent: true, status: 'SENT' });
+    return res.status(200).json({
+      sent: true,
+      status: 'SENT',
+      providerMessageId: delivery.id || null
+    });
   } catch (err) {
     console.error('Welcome email delivery failed:', err);
     return res.status(err.statusCode || 500).json({
