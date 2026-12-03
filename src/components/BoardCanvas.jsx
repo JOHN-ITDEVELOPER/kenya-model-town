@@ -8,20 +8,6 @@ const BoardStaticTerrain = React.memo(function BoardStaticTerrain() {
               <rect x="0" y="0" width="1200" height="820" fill="#156c36" />
               <rect x="0" y="0" width="1200" height="820" fill="url(#boardGrid)" />
 
-              {/* AA Mobility / NTSA Watermark in Bottom-Left */}
-              <g transform="translate(36, 650)" opacity="0.82">
-                <rect x="0" y="0" width="66" height="44" rx="4" fill="#facc15" stroke="#ffffff" strokeWidth="2" />
-                <text x="33" y="30" textAnchor="middle" fill="#1e293b" fontSize="24" fontWeight="900" fontFamily="sans-serif">
-                  AA
-                </text>
-                <text x="82" y="34" fill="#e2e8f0" fontSize="32" fontWeight="500" fontFamily="sans-serif" letterSpacing="0.5">
-                  Kenya Mobility
-                </text>
-                <text x="84" y="54" fill="#bbf7d0" fontSize="12" fontWeight="700" fontFamily="sans-serif" letterSpacing="1.5">
-                  NTSA OFFICIAL MODEL TOWN TRAINING BOARD
-                </text>
-              </g>
-
               {/* 2. TOP PERIMETER TWO-WAY SINGLE CARRIAGEWAY (y = 62..112) */}
               <g id="top-perimeter-road">
                 <rect x="20" y="62" width="1160" height="50" fill="#23272a" />
