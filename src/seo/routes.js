@@ -5,6 +5,11 @@ export const OG_IMAGE_URL = `${SITE_URL}/og-image.png`;
 export const DISCLAIMER_TEXT =
   'Independent driving study resource. Not affiliated with, endorsed by, or an official service of the National Transport and Safety Authority (NTSA).';
 
+export const LEGAL_LINKS = [
+  { path: '/privacy-policy', label: 'Privacy Policy' },
+  { path: '/terms', label: 'Terms of Use' }
+];
+
 export const GUIDE_LINKS = [
   {
     path: '/model-town-board-basics',
@@ -175,6 +180,34 @@ export const ROUTES = {
       buildBreadcrumbList([
         { name: 'Simulator', path: '/' },
         { name: 'Parking Rules', path: '/parking-rules' }
+      ])
+    ]
+  },
+  '/privacy-policy': {
+    path: '/privacy-policy',
+    title: 'Privacy Policy | Kenya Model Town Board',
+    description:
+      'Privacy Policy for Kenya Model Town Board explaining what personal data we collect, how M-Pesa and Google Sign-In data are handled, and your rights under Kenya’s Data Protection Act, 2019.',
+    ogType: 'website',
+    isGuide: true,
+    jsonLd: [
+      buildBreadcrumbList([
+        { name: 'Simulator', path: '/' },
+        { name: 'Privacy Policy', path: '/privacy-policy' }
+      ])
+    ]
+  },
+  '/terms': {
+    path: '/terms',
+    title: 'Terms of Use | Kenya Model Town Board',
+    description:
+      'Terms of Use for Kenya Model Town Board covering educational use, M-Pesa payments, refunds, acceptable use, no NTSA affiliation, and governing Kenyan law.',
+    ogType: 'website',
+    isGuide: true,
+    jsonLd: [
+      buildBreadcrumbList([
+        { name: 'Simulator', path: '/' },
+        { name: 'Terms of Use', path: '/terms' }
       ])
     ]
   }

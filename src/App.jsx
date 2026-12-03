@@ -48,7 +48,7 @@ import AdminChallengeBuilder from './components/AdminChallengeBuilder';
 import AdminDashboard from './components/AdminDashboard';
 import ChallengeUnlockModal from './components/ChallengeUnlockModal';
 import MobileGameHud from './components/MobileGameHud';
-import { GUIDE_LINKS, DISCLAIMER_TEXT } from './seo/routes';
+import { GUIDE_LINKS, LEGAL_LINKS, DISCLAIMER_TEXT } from './seo/routes';
 
 const useDrivingSound = (muted) => {
   const audioCtxRef = useRef(null);
@@ -1385,6 +1385,15 @@ export default function App() {
                 className="px-2.5 py-1 rounded-md bg-slate-800/90 border border-slate-700 text-slate-200 hover:border-emerald-500/60 hover:text-emerald-300 transition font-medium"
               >
                 {g.label}
+              </a>
+            ))}
+            {LEGAL_LINKS.map((l) => (
+              <a
+                key={l.path}
+                href={l.path}
+                className="px-2.5 py-1 rounded-md bg-slate-900 border border-slate-800 text-slate-400 hover:border-emerald-500/60 hover:text-emerald-300 transition font-medium"
+              >
+                {l.label}
               </a>
             ))}
           </nav>

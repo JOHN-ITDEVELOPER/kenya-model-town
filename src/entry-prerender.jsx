@@ -5,6 +5,8 @@ import ModelTownBasicsPage from './pages/ModelTownBasicsPage';
 import RoundaboutRulesPage from './pages/RoundaboutRulesPage';
 import RoadSignsPage from './pages/RoadSignsPage';
 import ParkingRulesPage from './pages/ParkingRulesPage';
+import PrivacyPolicyPage from './pages/PrivacyPolicyPage';
+import TermsPage from './pages/TermsPage';
 import NotFoundPage from './pages/NotFoundPage';
 import ErrorBoundary from './components/ErrorBoundary';
 import { ROUTES, NOT_FOUND_ROUTE } from './seo/routes';
@@ -14,7 +16,9 @@ const PRERENDER_COMPONENTS = {
   '/model-town-board-basics': ModelTownBasicsPage,
   '/roundabout-rules': RoundaboutRulesPage,
   '/road-signs': RoadSignsPage,
-  '/parking-rules': ParkingRulesPage
+  '/parking-rules': ParkingRulesPage,
+  '/privacy-policy': PrivacyPolicyPage,
+  '/terms': TermsPage
 };
 
 export function renderRoute(pathname) {

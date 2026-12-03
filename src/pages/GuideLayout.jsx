@@ -1,6 +1,6 @@
 import React from 'react';
 import { Compass, ArrowLeft, BookOpen, ShieldAlert, ExternalLink } from 'lucide-react';
-import { DISCLAIMER_TEXT, GUIDE_LINKS } from '../seo/routes';
+import { DISCLAIMER_TEXT, GUIDE_LINKS, LEGAL_LINKS } from '../seo/routes';
 
 export default function GuideLayout({
   currentPath,
@@ -153,6 +153,11 @@ export default function GuideLayout({
             {GUIDE_LINKS.map((g) => (
               <a key={g.path} href={g.path} className="hover:text-emerald-300">
                 {g.label}
+              </a>
+            ))}
+            {LEGAL_LINKS.map((l) => (
+              <a key={l.path} href={l.path} className="hover:text-emerald-300">
+                {l.label}
               </a>
             ))}
           </div>

@@ -4,6 +4,8 @@ import ModelTownBasicsPage from './pages/ModelTownBasicsPage';
 import RoundaboutRulesPage from './pages/RoundaboutRulesPage';
 import RoadSignsPage from './pages/RoadSignsPage';
 import ParkingRulesPage from './pages/ParkingRulesPage';
+import PrivacyPolicyPage from './pages/PrivacyPolicyPage';
+import TermsPage from './pages/TermsPage';
 import NotFoundPage from './pages/NotFoundPage';
 import { getRouteMeta, normalizePath, ROUTES, SITE_URL, OG_IMAGE_URL } from './seo/routes';
 
@@ -11,7 +13,9 @@ const GUIDE_COMPONENTS = {
   '/model-town-board-basics': ModelTownBasicsPage,
   '/roundabout-rules': RoundaboutRulesPage,
   '/road-signs': RoadSignsPage,
-  '/parking-rules': ParkingRulesPage
+  '/parking-rules': ParkingRulesPage,
+  '/privacy-policy': PrivacyPolicyPage,
+  '/terms': TermsPage
 };
 
 function updateDocumentHead(pathname) {

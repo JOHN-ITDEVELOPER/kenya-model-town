@@ -410,6 +410,26 @@ export default function ChallengeUnlockModal({
               )}
             </button>
 
+            <p className="text-[11px] text-center text-slate-400">
+              By paying, you agree to our{' '}
+              <a
+                href="/terms"
+                onClick={onClose}
+                className="text-emerald-300 underline underline-offset-2 hover:text-emerald-200"
+              >
+                Terms of Use
+              </a>{' '}
+              and{' '}
+              <a
+                href="/privacy-policy"
+                onClick={onClose}
+                className="text-emerald-300 underline underline-offset-2 hover:text-emerald-200"
+              >
+                Privacy Policy
+              </a>
+              .
+            </p>
+
             <div className="text-[10px] text-center text-slate-500 flex items-center justify-center gap-1">
               <CheckCircle2 className="w-3 h-3 text-emerald-500" />
               Signed in as {user.email} • Official Q1–Q10 remain 100% Free
