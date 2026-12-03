@@ -48,6 +48,7 @@ import AdminChallengeBuilder from './components/AdminChallengeBuilder';
 import AdminDashboard from './components/AdminDashboard';
 import ChallengeUnlockModal from './components/ChallengeUnlockModal';
 import MobileGameHud from './components/MobileGameHud';
+import { GUIDE_LINKS, DISCLAIMER_TEXT } from './seo/routes';
 
 const useDrivingSound = (muted) => {
   const audioCtxRef = useRef(null);
@@ -1038,6 +1039,7 @@ export default function App() {
             onClick={() => setMuted((m) => !m)}
             className="p-2 rounded-lg bg-slate-800 border border-slate-700 text-slate-300 hover:bg-slate-700"
             title={muted ? 'Unmute Sound Effects' : 'Mute Sound Effects'}
+            aria-label={muted ? 'Unmute Sound Effects' : 'Mute Sound Effects'}
           >
             {muted ? <VolumeX className="w-4 h-4 text-rose-400" /> : <Volume2 className="w-4 h-4 text-emerald-400" />}
           </button>
@@ -1364,6 +1366,30 @@ export default function App() {
           inspectedNode={inspectedNode}
         />
       </div>
+
+      {/* Study Guides & Independent Disclaimer Footer */}
+      <footer className="border-t border-slate-800/80 bg-slate-900/60 px-4 py-4 text-xs text-slate-400">
+        <div className="max-w-7xl mx-auto flex flex-col lg:flex-row items-start lg:items-center justify-between gap-3">
+          <div className="space-y-1 max-w-2xl">
+            <p className="text-slate-300 font-medium">
+              Practice the Kenya model town board online: test roundabout lane discipline,
+              closed-lane detours, and parking rules for your driving school revision.
+            </p>
+            <p className="text-[11px] text-amber-300/90">{DISCLAIMER_TEXT}</p>
+          </div>
+          <nav aria-label="Driving study guides" className="flex flex-wrap items-center gap-2">
+            {GUIDE_LINKS.map((g) => (
+              <a
+                key={g.path}
+                href={g.path}
+                className="px-2.5 py-1 rounded-md bg-slate-800/90 border border-slate-700 text-slate-200 hover:border-emerald-500/60 hover:text-emerald-300 transition font-medium"
+              >
+                {g.label}
+              </a>
+            ))}
+          </nav>
+        </div>
+      </footer>
 
       {showMobileGameHud && (
         <MobileGameHud
