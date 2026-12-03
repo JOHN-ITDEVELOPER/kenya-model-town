@@ -7,6 +7,7 @@ import ParkingRulesPage from './pages/ParkingRulesPage';
 import PrivacyPolicyPage from './pages/PrivacyPolicyPage';
 import TermsPage from './pages/TermsPage';
 import NotFoundPage from './pages/NotFoundPage';
+import CookieNoticeBanner from './components/CookieNoticeBanner';
 import { getRouteMeta, normalizePath, ROUTES, SITE_URL, OG_IMAGE_URL } from './seo/routes';
 
 const GUIDE_COMPONENTS = {
@@ -101,14 +102,18 @@ export default function Router({ initialPath }) {
     };
   }, [pathname]);
 
+  let pageContent;
   if (pathname === '/') {
-    return <App />;
+    pageContent = <App />;
+  } else {
+    const GuideComponent = GUIDE_COMPONENTS[pathname];
+    pageContent = GuideComponent ? <GuideComponent /> : <NotFoundPage />;
   }
 
-  const GuideComponent = GUIDE_COMPONENTS[pathname];
-  if (GuideComponent) {
-    return <GuideComponent />;
-  }
-
-  return <NotFoundPage />;
+  return (
+    <>
+      {pageContent}
+      <CookieNoticeBanner />
+    </>
+  );
 }
