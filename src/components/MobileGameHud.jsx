@@ -22,6 +22,7 @@ import {
 } from 'lucide-react';
 import BoardCanvas from './BoardCanvas';
 import InstructorPanel from './InstructorPanel';
+import ThemeToggle from './ThemeToggle';
 
 const ZOOM_LEVELS = [1, 1.4, 1.8];
 
@@ -303,6 +304,7 @@ export default function MobileGameHud({
               <ZoomIn className="w-3 h-3" />
               {boardZoom}x
             </button>
+            <ThemeToggle compact />
             {!isLandscape && (
               <button
                 type="button"
@@ -599,4 +601,3 @@ export default function MobileGameHud({
     </div>
   );
 }
-

@@ -1,6 +1,7 @@
 import React from 'react';
-import { Compass, ArrowLeft } from 'lucide-react';
+import { ArrowLeft } from 'lucide-react';
 import { DISCLAIMER_TEXT, GUIDE_LINKS } from '../seo/routes';
+import ThemeToggle from '../components/ThemeToggle';
 
 export default function NotFoundPage() {
   return (
@@ -8,9 +9,10 @@ export default function NotFoundPage() {
       <header className="bg-slate-900/95 border-b border-emerald-800/60 px-4 py-3">
         <div className="max-w-4xl mx-auto flex items-center gap-3">
           <a href="/" className="flex items-center gap-2 text-white font-extrabold text-sm">
-            <Compass className="w-5 h-5 text-emerald-400" aria-hidden="true" />
+            <img src="/favicon.svg" alt="" aria-hidden="true" className="w-8 h-8" />
             KENYA MODEL TOWN BOARD
           </a>
+          <ThemeToggle />
         </div>
       </header>
 

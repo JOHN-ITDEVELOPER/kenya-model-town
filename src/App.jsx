@@ -6,7 +6,6 @@ import {
   Info,
   Volume2,
   VolumeX,
-  Compass,
   Navigation,
   Award,
   Eye,
@@ -48,6 +47,7 @@ import AdminChallengeBuilder from './components/AdminChallengeBuilder';
 import AdminDashboard from './components/AdminDashboard';
 import ChallengeUnlockModal from './components/ChallengeUnlockModal';
 import MobileGameHud from './components/MobileGameHud';
+import ThemeToggle from './components/ThemeToggle';
 import { GUIDE_LINKS, LEGAL_LINKS, DISCLAIMER_TEXT } from './seo/routes';
 
 const useDrivingSound = (muted) => {
@@ -949,9 +949,7 @@ export default function App() {
       {/* ==================== TOP HEADER BAR ==================== */}
       <header className="bg-slate-900/95 border-b border-emerald-800/60 px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 shadow-lg z-20">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-500 to-green-700 flex items-center justify-center shadow-md border border-emerald-300/30">
-            <Compass className="w-6 h-6 text-white" />
-          </div>
+          <img src="/favicon.svg" alt="" aria-hidden="true" className="w-10 h-10" />
           <div>
             <div className="flex items-center gap-2">
               <h1 className="text-sm sm:text-lg font-extrabold tracking-tight text-white">
@@ -1126,6 +1124,7 @@ export default function App() {
               </button>
             )}
           </div>
+          <ThemeToggle />
         </div>
       </header>
 

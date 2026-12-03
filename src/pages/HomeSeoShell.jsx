@@ -1,6 +1,7 @@
 import React from 'react';
-import { Compass, Award, BookOpen, ShieldAlert } from 'lucide-react';
+import { Award, BookOpen, ShieldAlert } from 'lucide-react';
 import { DISCLAIMER_TEXT, GUIDE_LINKS } from '../seo/routes';
+import ThemeToggle from '../components/ThemeToggle';
 
 export default function HomeSeoShell() {
   return (
@@ -8,9 +9,7 @@ export default function HomeSeoShell() {
       <header className="bg-slate-900/95 border-b border-emerald-800/60 px-4 py-3 shadow-lg">
         <div className="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-500 to-green-700 flex items-center justify-center shadow-md border border-emerald-300/30">
-              <Compass className="w-6 h-6 text-white" aria-hidden="true" />
-            </div>
+            <img src="/favicon.svg" alt="" aria-hidden="true" className="w-10 h-10" />
             <div>
               <h1 className="text-base sm:text-lg font-extrabold tracking-tight text-white">
                 KENYA MODEL TOWN BOARD
@@ -31,6 +30,7 @@ export default function HomeSeoShell() {
                 {g.label}
               </a>
             ))}
+            <ThemeToggle />
           </nav>
         </div>
       </header>

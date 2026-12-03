@@ -1,6 +1,7 @@
 import React from 'react';
-import { Compass, ArrowLeft, BookOpen, ShieldAlert, ExternalLink } from 'lucide-react';
+import { ArrowLeft, BookOpen, ShieldAlert, ExternalLink } from 'lucide-react';
 import { DISCLAIMER_TEXT, GUIDE_LINKS, LEGAL_LINKS } from '../seo/routes';
+import ThemeToggle from '../components/ThemeToggle';
 
 export default function GuideLayout({
   currentPath,
@@ -20,9 +21,7 @@ export default function GuideLayout({
             href="/"
             className="flex items-center gap-3 text-white hover:opacity-90 transition focus:outline-none focus:ring-2 focus:ring-emerald-400 rounded-lg"
           >
-            <span className="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-500 to-green-700 flex items-center justify-center shadow-md border border-emerald-300/30">
-              <Compass className="w-5 h-5 text-white" aria-hidden="true" />
-            </span>
+            <img src="/favicon.svg" alt="" aria-hidden="true" className="w-9 h-9" />
             <span>
               <span className="block text-sm sm:text-base font-extrabold tracking-tight">
                 KENYA MODEL TOWN BOARD
@@ -58,6 +57,7 @@ export default function GuideLayout({
                 </a>
               );
             })}
+            <ThemeToggle />
           </nav>
         </div>
       </header>

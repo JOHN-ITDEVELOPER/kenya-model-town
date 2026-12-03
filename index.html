@@ -6,6 +6,15 @@
       name="viewport"
       content="width=device-width, initial-scale=1.0, viewport-fit=cover"
     />
+    <script>
+      try {
+        if (localStorage.getItem('kmtb_theme_v1') === 'light') {
+          document.documentElement.dataset.theme = 'light';
+        }
+      } catch {
+        // The app falls back to its default theme when browser storage is unavailable.
+      }
+    </script>
     <meta name="theme-color" content="#064e3b" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
