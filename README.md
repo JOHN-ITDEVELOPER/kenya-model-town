@@ -63,6 +63,15 @@ npm run build
 npm run preview
 ```
 
+### Email Notifications (Resend)
+
+The server sends account welcome emails and M-Pesa payment status emails through Resend. Add
+`RESEND_API_KEY` to the server environment in Vercel; never expose it as a `VITE_` variable or
+commit it to the repository. The default sender is
+`Kenya Model Town <support@kenyamodeltown.co.ke>`. If you want a different sender on your verified
+domain, set `RESEND_FROM_EMAIL` (for example, `Kenya Model Town <notifications@kenyamodeltown.co.ke>`).
+Redeploy after updating the environment variables.
+
 ---
 
 ## 🛠️ Tech Stack
@@ -71,4 +80,3 @@ npm run preview
 - **Tailwind CSS**
 - **Lucide React Icons**
 - **SVG Vector Graphics**
-

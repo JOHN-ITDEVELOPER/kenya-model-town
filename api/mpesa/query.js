@@ -8,6 +8,7 @@ import {
   queryStkPushStatus
 } from '../_lib/daraja.js';
 import { fulfillPaymentTransaction } from '../_lib/fulfillPayment.js';
+import { deliverPaymentStatusEmail } from '../_lib/email.js';
 
 const ADMIN_EMAIL = (
   process.env.VITE_ADMIN_EMAIL ||
@@ -46,6 +47,7 @@ export default async function handler(req, res) {
 
     // Already finalized (e.g. via Daraja webhook callback)
     if (payment.status !== 'PENDING') {
+      await deliverPaymentStatusEmail(adminDb, checkoutRequestId, payment);
       return res.status(200).json({
         status: payment.status,
         fulfilled: Boolean(payment.fulfilled),

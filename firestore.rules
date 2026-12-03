@@ -39,7 +39,13 @@ service cloud.firestore {
         isSignedIn() &&
         request.auth.uid == userId &&
         !request.resource.data.diff(resource.data).affectedKeys()
-          .hasAny(['unlockedChallengeIds', 'passExpiresAt', 'role'])
+          .hasAny([
+            'unlockedChallengeIds',
+            'passExpiresAt',
+            'role',
+            'welcomeEmailStatus',
+            'welcomeEmailSentAt'
+          ])
       );
 
       allow delete: if isAdmin();
@@ -57,4 +63,3 @@ service cloud.firestore {
     }
   }
 }
-

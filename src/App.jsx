@@ -37,6 +37,7 @@ import {
   canAccessChallenge,
   hasActive90DayPass,
   getRemainingPassDays,
+  sendPendingWelcomeEmail,
   DEFAULT_PASS_PRICE_KES
 } from './services/userService';
 import { NODES, BOARD_NODES, EDGES, ALL_EDGES, RA_CX, RA_CY, RING_RADII } from './data/boardGraph';
@@ -289,9 +290,14 @@ export default function App() {
       setUser(u);
       setAuthLoading(false);
       if (u) {
-        syncUserProfileOnLogin(u).catch((err) =>
-          console.warn('User profile sync skipped:', err?.message)
-        );
+        syncUserProfileOnLogin(u)
+          .then((profile) => {
+            if (profile?.welcomeEmailStatus === 'PENDING') {
+              return sendPendingWelcomeEmail(u);
+            }
+            return undefined;
+          })
+          .catch((err) => console.warn('User profile or welcome email sync skipped:', err?.message));
       } else {
         setUserProfile(null);
       }

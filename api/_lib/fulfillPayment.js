@@ -1,4 +1,5 @@
 import { toFirestoreFields, fsTimestamp } from './firebaseAdmin.js';
+import { deliverPaymentStatusEmail } from './email.js';
 
 export const PASS_DURATION_DAYS = 90;
 
@@ -40,11 +41,16 @@ export async function fulfillPaymentTransaction(
     const payment = paymentSnap.data;
 
     // Prevent duplicate granting if callback + polling race
-    if (payment.fulfilled === true && payment.status === 'COMPLETED') {
+    if (
+      (payment.status === 'COMPLETED' && payment.fulfilled === true) ||
+      payment.status === 'FAILED' ||
+      payment.status === 'CANCELLED'
+    ) {
+      await deliverPaymentStatusEmail(adminDb, checkoutRequestId, payment);
       return {
         found: true,
-        alreadyFulfilled: true,
-        status: 'COMPLETED',
+        alreadyFulfilled: payment.status === 'COMPLETED',
+        status: payment.status,
         payment
       };
     }
@@ -69,7 +75,8 @@ export async function fulfillPaymentTransaction(
             fulfilled: false,
             resultCode: numericCode,
             resultDesc: `Paid amount KES ${paidAmount} is less than required KES ${payment.amount}.`,
-            updatedAt: nowTs
+            updatedAt: nowTs,
+            emailNotificationStatus: 'PENDING'
           };
           await adminDb.commitWrites([
             {
@@ -81,6 +88,12 @@ export async function fulfillPaymentTransaction(
               currentDocument: paymentPrecondition
             }
           ]);
+          await deliverPaymentStatusEmail(adminDb, checkoutRequestId, {
+            ...payment,
+            status: 'FAILED',
+            resultDesc: `Paid amount KES ${paidAmount} is less than required KES ${payment.amount}.`,
+            emailNotificationStatus: 'PENDING'
+          });
           return {
             found: true,
             status: 'FAILED',
@@ -165,7 +178,8 @@ export async function fulfillPaymentTransaction(
           transactionDate: transactionDate || payment.transactionDate || null,
           paidAmount: paidAmount ?? payment.amount,
           completedAt: nowTs,
-          updatedAt: nowTs
+          updatedAt: nowTs,
+          emailNotificationStatus: 'PENDING'
         };
 
         const paymentWrite = {
@@ -178,6 +192,10 @@ export async function fulfillPaymentTransaction(
         };
 
         await adminDb.commitWrites([paymentWrite, userWrite]);
+        await deliverPaymentStatusEmail(adminDb, checkoutRequestId, {
+          ...payment,
+          ...completionFields
+        });
 
         return {
           found: true,
@@ -195,7 +213,8 @@ export async function fulfillPaymentTransaction(
         fulfilled: false,
         resultCode: numericCode,
         resultDesc: resultDesc || 'M-Pesa payment was not completed.',
-        updatedAt: nowTs
+        updatedAt: nowTs,
+        emailNotificationStatus: 'PENDING'
       };
 
       await adminDb.commitWrites([
@@ -208,6 +227,10 @@ export async function fulfillPaymentTransaction(
           currentDocument: paymentPrecondition
         }
       ]);
+      await deliverPaymentStatusEmail(adminDb, checkoutRequestId, {
+        ...payment,
+        ...failedFields
+      });
 
       return {
         found: true,

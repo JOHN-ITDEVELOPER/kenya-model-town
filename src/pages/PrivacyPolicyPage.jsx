@@ -42,14 +42,20 @@ export default function PrivacyPolicyPage() {
           <li>
             <strong>Learning &amp; Access Records:</strong> When signed in, we store your completed
             challenge IDs, attempt and pass counts, unlocked custom challenge IDs, 90-day pass
-            expiry timestamp, and timestamps of account creation and last activity.
+            expiry timestamp, welcome email delivery status, and timestamps of account creation and
+            last activity.
           </li>
           <li>
             <strong>M-Pesa Payment Data:</strong> When you pay via Safaricom M-Pesa STK Push, we
             collect your Safaricom phone number, the plan or challenge selected, and the KES amount,
             and we store transaction records including Safaricom&apos;s{' '}
             <code>CheckoutRequestID</code>, <code>MpesaReceiptNumber</code>, transaction date, and
-            payment status.
+            payment status and transactional email delivery status.
+          </li>
+          <li>
+            <strong>Transactional Emails:</strong> We use your account email address and display
+            name to send account welcome messages and M-Pesa payment confirmations or final failure
+            notices. These are service messages, not marketing emails.
           </li>
           <li>
             <strong>Browser Storage:</strong> Our own application code does not set advertising
@@ -80,6 +86,11 @@ export default function PrivacyPolicyPage() {
             <strong>Processing M-Pesa payments (Performance of a Contract):</strong> Initiating STK
             Push prompts, verifying payment completion, and unlocking paid challenges or a 90-day
             pass.
+          </li>
+          <li>
+            <strong>Account and payment notifications (Performance of a Contract):</strong> Sending
+            a welcome email after account creation and confirming the final status of M-Pesa
+            transactions.
           </li>
           <li>
             <strong>Security &amp; fraud prevention (Legitimate Interests):</strong> Verifying
@@ -115,6 +126,10 @@ export default function PrivacyPolicyPage() {
           <li>
             <strong>Vercel Inc.:</strong> Hosts the website and runs the M-Pesa API serverless
             functions across global edge and cloud regions outside Kenya.
+          </li>
+          <li>
+            <strong>Resend Inc.:</strong> Processes your email address, display name, and relevant
+            account or payment details to deliver transactional service emails.
           </li>
         </ul>
       </section>

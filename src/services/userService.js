@@ -91,7 +91,8 @@ export const syncUserProfileOnLogin = async (user) => {
       unlockedChallengeIds: [],
       passExpiresAt: null,
       totalAttempts: 0,
-      totalPassed: 0
+      totalPassed: 0,
+      welcomeEmailStatus: 'PENDING'
     };
     await setDoc(userRef, newProfile, { merge: true });
     return newProfile;
@@ -316,6 +317,36 @@ export const initiateMpesaStkPush = async ({ plan, challengeId, phoneNumber }) =
  */
 export const queryMpesaPaymentStatus = async (checkoutRequestId) =>
   postAuthorizedMpesaApi('/api/mpesa/query', { checkoutRequestId });
+
+/**
+ * Ask the server to deliver a pending transactional welcome email.
+ */
+export const sendPendingWelcomeEmail = async (user) => {
+  if (!user?.uid || !user?.email) return;
+  const idToken = await user.getIdToken();
+  const response = await fetch('/api/email/welcome', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${idToken}`
+    },
+    body: '{}'
+  });
+
+  const responseText = await response.text();
+  let data = {};
+  try {
+    data = responseText ? JSON.parse(responseText) : {};
+  } catch {
+    throw new Error(`Welcome email API returned non-JSON response (HTTP ${response.status}).`);
+  }
+
+  if (!response.ok) {
+    throw new Error(data.error || `Welcome email request failed (HTTP ${response.status}).`);
+  }
+
+  return data;
+};
 
 /**
  * Listen in real time to a payment document for instant unlock feedback.
