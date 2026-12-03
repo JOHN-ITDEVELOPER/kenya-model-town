@@ -345,7 +345,7 @@ export default function InstructorPanel({
                   )}
                   <div>
                     <h3 className="text-sm font-extrabold uppercase tracking-wide">
-                      {verdict.isValid ? 'NTSA Exam Passed!' : 'NTSA Exam Failed — See Solution Below'}
+                      {verdict.isValid ? 'NTSA Exam Passed!' : 'NTSA Exam Failed - See Solution Below'}
                     </h3>
                     <p className="text-[11px] opacity-85">
                       Examiner Score: <strong>{verdict.score}%</strong>

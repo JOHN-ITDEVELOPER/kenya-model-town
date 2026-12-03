@@ -80,7 +80,7 @@ export default function ModelTownBasicsPage() {
         </p>
         <ol className="list-decimal list-inside space-y-2 text-slate-300 bg-slate-900/70 border border-slate-800 rounded-xl p-5">
           <li>
-            <strong>Rule 1 — Shortest &amp; Most Correct Route (No Parking):</strong> Always choose
+            <strong>Rule 1 - Shortest &amp; Most Correct Route (No Parking):</strong> Always choose
             the shortest legal route that obeys all lane arrows, roundabout rules, and{' '}
             <a
               href="/road-signs"
@@ -91,12 +91,12 @@ export default function ModelTownBasicsPage() {
             without entering any parking zone.
           </li>
           <li>
-            <strong>Rule 2 — Longest &amp; Most Correct Route (No Parking):</strong> If the shortest
+            <strong>Rule 2 - Longest &amp; Most Correct Route (No Parking):</strong> If the shortest
             route is blocked (for example, a closed lane or barrier), take the next longest legal
-            route—such as circulating a full roundabout U-turn—still without using parking.
+            route-such as circulating a full roundabout U-turn-still without using parking.
           </li>
           <li>
-            <strong>Rule 3 — Use Parking as a Last Resort:</strong> Only enter a{' '}
+            <strong>Rule 3 - Use Parking as a Last Resort:</strong> Only enter a{' '}
             <a
               href="/parking-rules"
               className="text-emerald-300 underline underline-offset-2 hover:text-emerald-200"

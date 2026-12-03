@@ -7,7 +7,7 @@ export default function PrivacyPolicyPage() {
       currentPath="/privacy-policy"
       breadcrumbLabel="Privacy Policy"
       title="Privacy Policy"
-      subtitle="Effective Date: December 3, 2026 — How Kenya Model Town Board collects, uses, stores, and protects your personal data under Kenya's Data Protection Act, 2019."
+      subtitle="Effective Date: December 3, 2026 - How Kenya Model Town Board collects, uses, stores, and protects your personal data under Kenya's Data Protection Act, 2019."
     >
       <section className="space-y-2">
         <h2 className="text-xl font-bold text-white">1. Who We Are</h2>

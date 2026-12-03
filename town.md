@@ -331,7 +331,7 @@ const BOARD_NODES = {
   MS_N_L3_START: {
     id: 'MS_N_L3_START', x: 791, y: 752, label: 'Minor South L3 (Start)',
     zone: 'minor_south', lane: 3, road: 'Minor Road South (Lane 3)',
-    ruleInfo: 'Minor Road South Lane 3 (Innermost Right): CRITICAL NTSA RULE — Must skip Roundabout Ring 3 and enter innermost Ring 4! Allowed 90° Right (East), 180° U-Turn, or 270°.'
+    ruleInfo: 'Minor Road South Lane 3 (Innermost Right): CRITICAL NTSA RULE - Must skip Roundabout Ring 3 and enter innermost Ring 4! Allowed 90° Right (East), 180° U-Turn, or 270°.'
   },
 
   MS_N_L1_ENTRY: {
@@ -615,7 +615,7 @@ const BOARD_NODES = {
   FLUSH_BAY_1: {
     id: 'FLUSH_BAY_1', x: 585, y: 120, label: 'Flush Parking Bay #1',
     zone: 'flush_parking_bay', road: 'Flush (Uncontrolled) Parking Bay #1',
-    ruleInfo: 'Flush (Parallel/Uncontrolled) Parking Bay: NTSA Rule — Must enter by REVERSING and exit by driving FORWARD.'
+    ruleInfo: 'Flush (Parallel/Uncontrolled) Parking Bay: NTSA Rule - Must enter by REVERSING and exit by driving FORWARD.'
   },
   FLUSH_BAY_2: {
     id: 'FLUSH_BAY_2', x: 505, y: 120, label: 'Flush Parking Bay #2',
@@ -3535,7 +3535,7 @@ export default function App() {
                   )}
                   <div>
                     <h3 className="text-sm font-extrabold uppercase tracking-wide">
-                      {verdict.isValid ? 'NTSA Exam Passed!' : 'NTSA Exam Failed — See Solution Below'}
+                      {verdict.isValid ? 'NTSA Exam Passed!' : 'NTSA Exam Failed - See Solution Below'}
                     </h3>
                     <p className="text-[11px] opacity-85">
                       Examiner Score: <strong>{verdict.score}%</strong>

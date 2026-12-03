@@ -24,7 +24,7 @@ export default function RoadSignsPage() {
           <div className="rounded-xl border border-amber-500/30 bg-slate-900/70 p-4 space-y-2">
             <h3 className="text-base font-bold text-amber-300">2. Warning Signs</h3>
             <p className="text-sm text-slate-300">
-              Alert drivers to hazards ahead—such as sharp bends, pedestrian crossings, roundabouts
+              Alert drivers to hazards ahead-such as sharp bends, pedestrian crossings, roundabouts
               ahead, or bumps. Typically triangular with a red border and white or yellow
               background.
             </p>
@@ -32,7 +32,7 @@ export default function RoadSignsPage() {
           <div className="rounded-xl border border-sky-500/30 bg-slate-900/70 p-4 space-y-2">
             <h3 className="text-base font-bold text-sky-300">3. Informatory Signs</h3>
             <p className="text-sm text-slate-300">
-              Provide helpful route, facility, and destination details—such as directional signs,
+              Provide helpful route, facility, and destination details-such as directional signs,
               parking indicators, hospitals, or fuel stations. Usually rectangular.
             </p>
           </div>
@@ -48,7 +48,7 @@ export default function RoadSignsPage() {
           </li>
           <li>
             <strong>GIVE WAY / Yield Sign (Inverted Triangle):</strong> Slow down and yield to
-            priority traffic—especially when entering a{' '}
+            priority traffic-especially when entering a{' '}
             <a
               href="/roundabout-rules"
               className="text-emerald-300 underline underline-offset-2 hover:text-emerald-200"
@@ -88,7 +88,7 @@ export default function RoadSignsPage() {
           </p>
           <p>
             <strong>Directional Lane Arrows:</strong> Painted arrows dictate whether a lane goes
-            left, straight, or right—especially approaching roundabouts and{' '}
+            left, straight, or right-especially approaching roundabouts and{' '}
             <a
               href="/parking-rules"
               className="text-emerald-300 underline underline-offset-2 hover:text-emerald-200"

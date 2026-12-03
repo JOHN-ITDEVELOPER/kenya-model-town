@@ -323,7 +323,7 @@ export default function ChallengeUnlockModal({
                 />
                 {checkingStatus
                   ? 'Checking Safaricom M-Pesa...'
-                  : "I've Entered My PIN — Verify Status"}
+                  : "I've Entered My PIN - Verify Status"}
               </button>
 
               <button

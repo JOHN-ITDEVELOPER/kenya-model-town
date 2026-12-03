@@ -575,7 +575,7 @@ export default function AdminDashboard({
                         KES {tx.paidAmount ?? tx.amount}
                       </td>
                       <td className="py-1.5 px-2 font-mono text-[11px] text-slate-300 whitespace-nowrap">
-                        {tx.mpesaReceiptNumber || '—'}
+                        {tx.mpesaReceiptNumber || '-'}
                       </td>
                       <td className="py-1.5 px-2 whitespace-nowrap">
                         <span

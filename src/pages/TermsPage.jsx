@@ -7,7 +7,7 @@ export default function TermsPage() {
       currentPath="/terms"
       breadcrumbLabel="Terms of Use"
       title="Terms of Use"
-      subtitle="Effective Date: December 3, 2026 — Rules for using the Kenya Model Town Board simulator, study guides, and M-Pesa paid features."
+      subtitle="Effective Date: December 3, 2026 - Rules for using the Kenya Model Town Board simulator, study guides, and M-Pesa paid features."
     >
       <section className="space-y-2">
         <h2 className="text-xl font-bold text-white">1. About the Service</h2>

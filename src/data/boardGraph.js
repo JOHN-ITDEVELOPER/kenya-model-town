@@ -332,7 +332,7 @@ export const NODES = {
   MS_N_L3_START: {
     id: 'MS_N_L3_START', x: 791, y: 752, label: 'Minor South L3 (Start)',
     zone: 'minor_south', lane: 3, road: 'Minor Road South (Lane 3)',
-    ruleInfo: 'Minor Road South Lane 3 (Innermost Right): CRITICAL NTSA RULE — Must skip Roundabout Ring 3 and enter innermost Ring 4! Allowed 90° Right (East), 180° U-Turn, or 270°.'
+    ruleInfo: 'Minor Road South Lane 3 (Innermost Right): CRITICAL NTSA RULE - Must skip Roundabout Ring 3 and enter innermost Ring 4! Allowed 90° Right (East), 180° U-Turn, or 270°.'
   },
 
   MS_N_L1_MID: { id: 'MS_N_L1_MID', x: 743, y: 705, label: 'Minor South L1 (Mid)', zone: 'minor_south', lane: 1, road: 'Minor Road South (Lane 1)', ruleInfo: 'Minor Road South Lane 1 Intermediate.' },
@@ -800,7 +800,7 @@ export const NODES = {
   FLUSH_BAY_1: {
     id: 'FLUSH_BAY_1', x: 585, y: 120, label: 'Flush Parking Bay #3',
     zone: 'flush_parking_bay', road: 'Flush (Uncontrolled) Parking Bay #3',
-    ruleInfo: 'Flush (Parallel/Uncontrolled) Parking Bay #3: NTSA Rule — Must enter by REVERSING and exit by driving FORWARD.'
+    ruleInfo: 'Flush (Parallel/Uncontrolled) Parking Bay #3: NTSA Rule - Must enter by REVERSING and exit by driving FORWARD.'
   },
   FLUSH_BAY_4: {
     id: 'FLUSH_BAY_4', x: 650, y: 120, label: 'Flush Parking Bay #4',
@@ -1228,7 +1228,7 @@ export const buildBoardEdges = () => {
   addEdge('SIDE_S_BOT', 'MW_E_L2_SHIFT', { turn: 'left' });
   addEdge('SIDE_S_BOT', 'MW_E_L1_ENTRY', { turn: 'left' });
 
-  // Controlled Angle Parking Zone Entrance & Exit (strictly forward flow — never reverse/wrong-way on road lanes)
+  // Controlled Angle Parking Zone Entrance & Exit (strictly forward flow - never reverse/wrong-way on road lanes)
   addEdge('SIDE_N_MID', 'AP_ENTRY', { turn: 'right' });
   addEdge('SIDE_N_LOWER', 'AP_ENTRY', { turn: 'right' });
   addEdge('SIDE_S_UPPER', 'AP_ENTRY', { turn: 'left' });

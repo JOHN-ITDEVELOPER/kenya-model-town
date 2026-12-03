@@ -8,7 +8,7 @@ export default function ParkingRulesPage() {
       breadcrumbLabel="Parking Rules"
       title="Model Town Board Parking Rules in Kenya"
       subtitle="Learn the difference between controlled angle parking and flush (parallel) parking, how to enter and exit each bay, and when Rule 3 allows parking as a last resort."
-      officialSourceNote="Model town parking conventions reflect standard Kenyan driving school instruction aligned with the Kenya Highway Code and Traffic Act (Cap. 403). Specific parking bay layouts can vary slightly between model town boards—confirm your driving school's board layout with your instructor."
+      officialSourceNote="Model town parking conventions reflect standard Kenyan driving school instruction aligned with the Kenya Highway Code and Traffic Act (Cap. 403). Specific parking bay layouts can vary slightly between model town boards-confirm your driving school's board layout with your instructor."
     >
       <section className="space-y-3">
         <h2 className="text-xl font-bold text-white">Two Types of Parking on the Model Town Board</h2>

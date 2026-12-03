@@ -23,7 +23,8 @@ import {
   Lock,
   Maximize2,
   Undo2,
-  ZoomIn
+  ZoomIn,
+  ChevronDown
 } from 'lucide-react';
 import { onAuthStateChanged, signInWithPopup, signOut } from 'firebase/auth';
 import { auth, googleProvider, isFirebaseConfigured } from './services/firebase';
@@ -229,7 +230,7 @@ export default function App() {
     !showAdminBuilder &&
     !showAdminDashboard;
 
-  const enterLandscapeGameMode = async () => {
+  const enterGameMode = async () => {
     setPreferStandardInLandscape(false);
     setIsGameMode(true);
     try {
@@ -242,7 +243,7 @@ export default function App() {
       nativeFullscreenActiveRef.current = false;
     }
     try {
-      if (window.screen?.orientation?.lock) {
+      if (viewportSize.w < 1024 && window.screen?.orientation?.lock) {
         await window.screen.orientation.lock('landscape');
       }
     } catch {
@@ -967,6 +968,34 @@ export default function App() {
 
         {/* Mode Switcher & Quick Controls */}
         <div className="flex flex-wrap items-center gap-2">
+          <details className="relative">
+            <summary className="list-none cursor-pointer px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-500/15 border border-emerald-400/40 text-emerald-300 hover:bg-emerald-500/25 transition flex items-center gap-1.5 [&::-webkit-details-marker]:hidden">
+              <BookOpen className="w-3.5 h-3.5" aria-hidden="true" />
+              Theory &amp; Learning
+              <ChevronDown className="w-3.5 h-3.5" aria-hidden="true" />
+            </summary>
+            <nav
+              aria-label="Theory and learning guides"
+              className="absolute left-0 top-full z-50 mt-2 w-72 max-w-[calc(100vw-2rem)] rounded-xl border border-slate-700 bg-slate-900 p-2 shadow-2xl"
+            >
+              <p className="px-2 py-1.5 text-[10px] font-black uppercase tracking-wider text-slate-400">
+                Driving theory guides
+              </p>
+              {GUIDE_LINKS.map((guide) => (
+                <a
+                  key={guide.path}
+                  href={guide.path}
+                  className="block rounded-lg px-2 py-2 hover:bg-slate-800 transition"
+                >
+                  <span className="block text-xs font-bold text-slate-100">{guide.label}</span>
+                  <span className="mt-0.5 block text-[11px] leading-snug text-slate-400">
+                    {guide.shortDesc}
+                  </span>
+                </a>
+              ))}
+            </nav>
+          </details>
+
           <div className="bg-slate-800 p-1 rounded-lg border border-slate-700 flex items-center">
             <button
               onClick={() => {
@@ -1232,16 +1261,24 @@ export default function App() {
             />
           )}
 
-          {/* Mobile Portrait Landscape Game Mode & Zoom Strip */}
+          {/* Board-focused game mode and zoom controls */}
           {!showAdminBuilder && !showAdminDashboard && (
-            <div className="lg:hidden flex items-center justify-between gap-2 bg-slate-900/90 border border-emerald-700/50 rounded-xl px-3 py-2 shadow">
+            <div className="flex items-center justify-between gap-2 bg-slate-900/90 border border-emerald-700/50 rounded-xl px-3 py-2 shadow">
               <button
                 type="button"
-                onClick={enterLandscapeGameMode}
-                className="flex-1 py-2 px-3 rounded-lg bg-gradient-to-r from-emerald-500 to-green-600 text-slate-950 text-xs font-black flex items-center justify-center gap-2 shadow"
+                onClick={enterGameMode}
+                className="lg:hidden flex flex-1 py-2 px-3 rounded-lg bg-gradient-to-r from-emerald-500 to-green-600 text-slate-950 text-xs font-black items-center justify-center gap-2 shadow"
               >
                 <Maximize2 className="w-4 h-4" />
                 Landscape Game Mode
+              </button>
+              <button
+                type="button"
+                onClick={enterGameMode}
+                className="hidden lg:flex flex-1 py-2 px-3 rounded-lg bg-gradient-to-r from-emerald-500 to-green-600 text-slate-950 text-xs font-black items-center justify-center gap-2 shadow"
+              >
+                <Maximize2 className="w-4 h-4" />
+                Board Focus Mode
               </button>
               <button
                 type="button"
@@ -1401,7 +1438,7 @@ export default function App() {
 
       {showMobileGameHud && (
         <MobileGameHud
-          isLandscape={isLandscape}
+          isLandscape={isLandscape || viewportSize.w >= 1024}
           isManualGameMode={isGameMode}
           onExitGameMode={exitGameMode}
           boardZoom={boardZoom}
