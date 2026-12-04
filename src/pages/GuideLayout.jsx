@@ -1,5 +1,5 @@
 import React from 'react';
-import { ArrowLeft, BookOpen, ShieldAlert, ExternalLink } from 'lucide-react';
+import { ArrowLeft, BookOpen, ShieldAlert, ExternalLink, Mail, Share2 } from 'lucide-react';
 import { DISCLAIMER_TEXT, GUIDE_LINKS, LEGAL_LINKS } from '../seo/routes';
 import ThemeToggle from '../components/ThemeToggle';
 
@@ -145,21 +145,43 @@ export default function GuideLayout({
           <div className="space-y-1">
             <p className="font-semibold text-slate-300">Kenya Model Town Board</p>
             <p>{DISCLAIMER_TEXT}</p>
-          </div>
-          <div className="flex flex-wrap gap-4">
-            <a href="/" className="hover:text-emerald-300">
-              Simulator
+            <a
+              href="mailto:support@kenyamodeltown.co.ke"
+              className="inline-flex items-center gap-1.5 text-emerald-300 hover:text-emerald-200 transition font-semibold"
+            >
+              <Mail className="w-3.5 h-3.5" aria-hidden="true" />
+              Contact us
             </a>
-            {GUIDE_LINKS.map((g) => (
-              <a key={g.path} href={g.path} className="hover:text-emerald-300">
-                {g.label}
+            <a href="tel:+254751172749" className="ml-3 text-emerald-300 hover:text-emerald-200 transition font-semibold">
+              Call: 0751 172 749
+            </a>
+          </div>
+          <div className="space-y-2">
+            <div className="flex flex-wrap gap-4">
+              <a href="/" className="hover:text-emerald-300">
+                Simulator
               </a>
-            ))}
-            {LEGAL_LINKS.map((l) => (
-              <a key={l.path} href={l.path} className="hover:text-emerald-300">
-                {l.label}
-              </a>
-            ))}
+              {GUIDE_LINKS.map((g) => (
+                <a key={g.path} href={g.path} className="hover:text-emerald-300">
+                  {g.label}
+                </a>
+              ))}
+              {LEGAL_LINKS.map((l) => (
+                <a key={l.path} href={l.path} className="hover:text-emerald-300">
+                  {l.label}
+                </a>
+              ))}
+            </div>
+            <div className="flex flex-wrap items-center gap-2 text-[11px] text-slate-500" aria-label="Social media channels coming soon">
+              <span className="inline-flex items-center gap-1.5 font-semibold uppercase tracking-wide">
+                <Share2 className="w-3.5 h-3.5" aria-hidden="true" />
+                Socials coming soon
+              </span>
+              <span>Facebook</span>
+              <span>Instagram</span>
+              <span>TikTok</span>
+              <span>YouTube</span>
+            </div>
           </div>
         </div>
       </footer>
