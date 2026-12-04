@@ -513,6 +513,17 @@ export const findShortestValidNtsaRoute = (
         if (!u.zone?.includes('bay')) continue;
       }
 
+      // Disallow 180° U-turns inside the Minor North / Top Road T-junction unless exiting Angle Parking
+      if (
+        !startInAngle &&
+        path.length >= 2 &&
+        BOARD_NODES[path[path.length - 2]]?.zone?.startsWith('minor_north') &&
+        (lastNodeId === 'TOP_E_JCT_N' || lastNodeId === 'TOP_W_JCT_N') &&
+        nextId.startsWith('MN_S_')
+      ) {
+        continue;
+      }
+
       // Incremental roundabout lane & exit discipline check
       let nextRaEntry = raEntry;
       let nextRaQuads = raQuads;

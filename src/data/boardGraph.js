@@ -1362,7 +1362,11 @@ export const buildBoardEdges = () => {
   addEdge('MN_N_L2_TOP', 'TOP_W_FLUSH_APPROACH', { turn: 'left', solverPenalty: 80 });
   addEdge('MN_N_L2_TOP', 'TOP_E_JCT_N', { turn: 'right' });
   addEdge('MN_N_L3_TOP', 'TOP_E_JCT_N', { turn: 'right' });
-  addEdge('MN_N_L3_TOP', 'MN_S_L3_START', { turn: 'right' });
+  addEdge('MN_N_L3_TOP', 'MN_S_L3_START', {
+    isLegal: false,
+    violationReason:
+      'Median Island Violation: You cannot cut sideways across the solid yellow median island on Minor Road North! Enter the Top Perimeter Road junction first.'
+  });
 
   // Eastbound Top Road: WEST -> PRE -> JCT_W -> ZEBRA1 -> FLUSH_W -> MID -> FLUSH_E -> JCT_N -> APPROACH_E -> ZEBRA2 -> EAST
   addEdge('TOP_E_WEST', 'TOP_E_PRE');
