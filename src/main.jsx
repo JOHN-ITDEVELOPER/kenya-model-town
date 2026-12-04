@@ -5,6 +5,16 @@ import ErrorBoundary from './components/ErrorBoundary';
 import { getRouteMeta, normalizePath } from './seo/routes';
 import './index.css';
 
+// The service worker only runs in production. It caches the learning interface
+// and bundled board content; account, payment, and API calls are never cached.
+if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('/sw.js').catch((error) => {
+      console.warn('Offline practice mode could not be enabled:', error);
+    });
+  });
+}
+
 const rootEl = document.getElementById('root');
 const currentPath = normalizePath(window.location.pathname);
 const routeMeta = getRouteMeta(currentPath);

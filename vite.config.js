@@ -1,5 +1,6 @@
 import { defineConfig, loadEnv } from 'vite';
 import react from '@vitejs/plugin-react';
+import { createHash } from 'node:crypto';
 
 const DEV_API_ROUTES = {
   '/api/mpesa/stkpush': '/api/mpesa/stkpush.js',
@@ -75,13 +76,69 @@ function localApiMiddlewarePlugin(env) {
   };
 }
 
+function offlinePracticeServiceWorkerPlugin() {
+  return {
+    name: 'offline-practice-service-worker',
+    apply: 'build',
+    generateBundle(_, bundle) {
+      const bundledAssets = Object.keys(bundle)
+        .filter((fileName) => /^(assets\/.*\.(?:js|css|svg|png|webp|woff2?))$/i.test(fileName))
+        .map((fileName) => `/${fileName}`);
+      const precache = [
+        '/',
+        '/index.html',
+        '/manifest.webmanifest',
+        '/favicon.svg',
+        '/favicon.ico',
+        '/favicon-32x32.png',
+        '/apple-touch-icon.png',
+        ...bundledAssets
+      ];
+      const cacheVersion = createHash('sha256').update(precache.join('|')).digest('hex').slice(0, 12);
+      const source = `const CACHE_NAME = 'kmtb-offline-${cacheVersion}';
+const PRECACHE = ${JSON.stringify(precache)};
+
+self.addEventListener('install', (event) => {
+  event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.addAll(PRECACHE)).then(() => self.skipWaiting()));
+});
+
+self.addEventListener('activate', (event) => {
+  event.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((key) => key.startsWith('kmtb-') && key !== CACHE_NAME).map((key) => caches.delete(key)))).then(() => self.clients.claim()));
+});
+
+self.addEventListener('fetch', (event) => {
+  const request = event.request;
+  const url = new URL(request.url);
+  if (request.method !== 'GET' || url.origin !== self.location.origin || url.pathname.startsWith('/api/')) return;
+
+  event.respondWith((async () => {
+    const cached = await caches.match(request);
+    if (cached) return cached;
+    try {
+      const response = await fetch(request);
+      if (response.ok && (request.mode === 'navigate' || url.pathname.startsWith('/assets/'))) {
+        const cache = await caches.open(CACHE_NAME);
+        cache.put(request, response.clone());
+      }
+      return response;
+    } catch (error) {
+      if (request.mode === 'navigate') return caches.match('/');
+      throw error;
+    }
+  })());
+});`;
+      this.emitFile({ type: 'asset', fileName: 'sw.js', source });
+    }
+  };
+}
+
 // https://vite.dev/config/
 export default defineConfig(({ mode }) => {
   // Load environment variables from OS/Vercel environment and local files
   const env = loadEnv(mode, process.cwd(), '');
 
   return {
-    plugins: [react(), localApiMiddlewarePlugin(env)],
+    plugins: [react(), localApiMiddlewarePlugin(env), offlinePracticeServiceWorkerPlugin()],
     // Expose ONLY VITE_* vars to client bundles so server secrets (DARAJA_*, FIREBASE_SERVICE_ACCOUNT_JSON) never leak
     envPrefix: 'VITE_',
     // Bake public Firebase config fallback replacements directly into client bundle for Vercel production builds

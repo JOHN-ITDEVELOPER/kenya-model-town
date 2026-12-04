@@ -24,7 +24,9 @@ import {
   Maximize2,
   Undo2,
   ZoomIn,
-  ChevronDown
+  ChevronDown,
+  Download,
+  WifiOff
 } from 'lucide-react';
 import { onAuthStateChanged, signInWithPopup, signOut } from 'firebase/auth';
 import { auth, googleProvider, isFirebaseConfigured } from './services/firebase';
@@ -445,6 +447,10 @@ export default function App() {
 
   // Smooth Car Animation State
   const [isDriving, setIsDriving] = useState(false);
+  const [isOnline, setIsOnline] = useState(() =>
+    typeof navigator === 'undefined' ? true : navigator.onLine
+  );
+  const [installPrompt, setInstallPrompt] = useState(null);
   const [carPose, setCarPose] = useState(() => {
     const n = BOARD_NODES[currentChallenge.startNode];
     return { x: n.x, y: n.y, angle: 90, turn: 'none', isReverse: false };
@@ -974,6 +980,36 @@ export default function App() {
     };
   }, []);
 
+  useEffect(() => {
+    const updateConnection = () => setIsOnline(navigator.onLine);
+    const captureInstallPrompt = (event) => {
+      event.preventDefault();
+      setInstallPrompt(event);
+    };
+    const clearInstallPrompt = () => setInstallPrompt(null);
+
+    window.addEventListener('online', updateConnection);
+    window.addEventListener('offline', updateConnection);
+    window.addEventListener('beforeinstallprompt', captureInstallPrompt);
+    window.addEventListener('appinstalled', clearInstallPrompt);
+    return () => {
+      window.removeEventListener('online', updateConnection);
+      window.removeEventListener('offline', updateConnection);
+      window.removeEventListener('beforeinstallprompt', captureInstallPrompt);
+      window.removeEventListener('appinstalled', clearInstallPrompt);
+    };
+  }, []);
+
+  const handleInstallApp = async () => {
+    if (!installPrompt) return;
+    installPrompt.prompt();
+    try {
+      await installPrompt.userChoice;
+    } finally {
+      setInstallPrompt(null);
+    }
+  };
+
   const inspectedNode = BOARD_NODES[inspectedNodeId] || BOARD_NODES.MS_N_L3_ENTRY;
 
   if (accountDisabledNotice) {
@@ -1202,8 +1238,26 @@ export default function App() {
             )}
           </div>
           <ThemeToggle />
+          {installPrompt && (
+            <button
+              onClick={handleInstallApp}
+              className="px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white border border-emerald-400/50 flex items-center gap-1.5 shadow transition"
+              title="Install Kenya Model Town for quicker access"
+            >
+              <Download className="w-3.5 h-3.5" aria-hidden="true" />
+              <span className="hidden sm:inline">Install app</span>
+              <span className="sm:hidden">Install</span>
+            </button>
+          )}
         </div>
       </header>
+
+      {!isOnline && (
+        <div className="bg-amber-500/15 border-b border-amber-400/40 px-4 py-2 text-center text-xs font-semibold text-amber-200 flex items-center justify-center gap-2">
+          <WifiOff className="w-3.5 h-3.5" aria-hidden="true" />
+          You’re offline. Previously loaded practice content is still available; sign-in, progress sync, and payments need a connection.
+        </div>
+      )}
 
       {/* ==================== MAIN WORKSPACE ==================== */}
       <div className="flex-1 grid grid-cols-1 xl:grid-cols-12 gap-4 p-3 sm:p-4 max-w-[1680px] w-full mx-auto items-start">

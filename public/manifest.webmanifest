@@ -1,0 +1,18 @@
+{
+  "name": "Kenya Model Town Board",
+  "short_name": "Kenya Model Town",
+  "description": "Interactive Kenyan model town board practice and NTSA driving-test preparation.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#020617",
+  "theme_color": "#064e3b",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
