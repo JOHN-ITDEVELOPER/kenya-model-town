@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="light">
   <head>
     <meta charset="UTF-8" />
     <meta
@@ -8,9 +8,8 @@
     />
     <script>
       try {
-        if (localStorage.getItem('kmtb_theme_v1') === 'light') {
-          document.documentElement.dataset.theme = 'light';
-        }
+        const savedTheme = localStorage.getItem('kmtb_theme_v1');
+        document.documentElement.dataset.theme = savedTheme === 'dark' ? 'dark' : 'light';
       } catch {
         // The app falls back to its default theme when browser storage is unavailable.
       }

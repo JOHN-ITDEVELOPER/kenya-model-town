@@ -1034,8 +1034,8 @@ export default function App() {
   return (
     <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col font-sans select-none">
       {/* ==================== TOP HEADER BAR ==================== */}
-      <header className="bg-slate-900/95 border-b border-emerald-800/60 px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 shadow-lg z-20">
-        <div className="flex items-center gap-3">
+      <header className="bg-slate-900/95 border-b border-emerald-800/60 px-4 py-2 flex flex-wrap items-center justify-between gap-2 shadow-lg z-20">
+        <div className="flex items-center gap-2.5">
           <img src="/favicon.svg" alt="" aria-hidden="true" className="w-10 h-10" />
           <div>
             <div className="flex items-center gap-2">
@@ -1053,7 +1053,7 @@ export default function App() {
         </div>
 
         {/* Mode Switcher & Quick Controls */}
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-1.5">
           <details className="relative">
             <summary className="list-none cursor-pointer px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-500/15 border border-emerald-400/40 text-emerald-300 hover:bg-emerald-500/25 transition flex items-center gap-1.5 [&::-webkit-details-marker]:hidden">
               <BookOpen className="w-3.5 h-3.5" aria-hidden="true" />
@@ -1082,13 +1082,13 @@ export default function App() {
             </nav>
           </details>
 
-          <div className="bg-slate-800 p-1 rounded-lg border border-slate-700 flex items-center">
+          <div className="bg-slate-800 p-0.5 rounded-lg border border-slate-700 flex items-center">
             <button
               onClick={() => {
                 setMode('challenges');
                 loadChallenge(activeChallengeIdx);
               }}
-              className={`px-3 py-1.5 rounded-md text-xs font-bold transition flex items-center gap-1.5 ${
+              className={`px-2.5 py-1.5 rounded-md text-xs font-bold transition flex items-center gap-1.5 ${
                 mode === 'challenges'
                   ? 'bg-emerald-600 text-white shadow'
                   : 'text-slate-300 hover:text-white'
@@ -1102,7 +1102,7 @@ export default function App() {
                 setMode('sandbox');
                 setVerdict(null);
               }}
-              className={`px-3 py-1.5 rounded-md text-xs font-bold transition flex items-center gap-1.5 ${
+              className={`px-2.5 py-1.5 rounded-md text-xs font-bold transition flex items-center gap-1.5 ${
                 mode === 'sandbox'
                   ? 'bg-amber-500 text-slate-950 shadow'
                   : 'text-slate-300 hover:text-white'

@@ -73,6 +73,13 @@ html[data-theme='light'] [class~='text-emerald-400'] {
   color: #047857;
 }
 
+html[data-theme='light'] [class~='text-amber-200'],
+html[data-theme='light'] [class~='text-amber-300'],
+html[data-theme='light'] [class~='text-amber-300/90'],
+html[data-theme='light'] [class~='text-amber-400'] {
+  color: #a16207;
+}
+
 html[data-theme='light'] [class~='text-white'] {
   color: #0f172a;
 }

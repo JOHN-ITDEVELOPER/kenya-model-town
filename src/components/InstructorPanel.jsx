@@ -20,10 +20,51 @@ import {
   ShieldAlert,
   Footprints,
   PlusCircle,
-  Lock
+  Lock,
+  ChevronDown
 } from 'lucide-react';
 import { CHALLENGES, NTSA_CHALLENGES } from '../data/challenges';
 import { canAccessChallenge } from '../services/userService';
+
+function RuleReference({ inspectedNode }) {
+  return (
+    <>
+      <div className="bg-slate-950 border border-slate-800 rounded-xl p-2.5 space-y-1">
+        <div className="text-xs font-bold text-white">{inspectedNode.road}</div>
+        <p className="text-[11px] text-slate-300 leading-relaxed">{inspectedNode.ruleInfo}</p>
+      </div>
+
+      <div className="p-2.5 rounded-xl bg-rose-950/70 border border-rose-500/50 text-rose-200 text-[11px] font-semibold flex items-center gap-2">
+        <Ban className="w-4 h-4 text-rose-400 shrink-0" />
+        <span>
+          <strong className="text-rose-300">CRITICAL NTSA RULE:</strong> Never change lanes on a roundabout! Once you enter a concentric ring, you are strictly prohibited from switching rings until your exit.
+        </span>
+      </div>
+
+      <div className="bg-slate-950/70 border border-slate-800 rounded-xl p-2.5 space-y-1 text-[11px]">
+        <div className="font-extrabold text-emerald-400 uppercase tracking-wider">The 3 Golden Rules of Model Town Board:</div>
+        <p className="text-slate-300"><strong>1.</strong> Use the shortest &amp; most correct route without using parking.</p>
+        <p className="text-slate-300"><strong>2.</strong> Use the longest &amp; most correct route without using parking (if shortest is closed).</p>
+        <p className="text-slate-300"><strong>3.</strong> Use parking ONLY as the last resort (when all road routes are closed).</p>
+      </div>
+
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-[11px] text-slate-300">
+        <div className="p-2 rounded-lg bg-slate-950/70 border border-slate-800">
+          <strong className="text-emerald-400">Major Road (4 Lanes):</strong>
+          <ul className="mt-1 space-y-0.5 text-slate-400">
+            <li>• <strong>L1:</strong> 90° L or 0° Str (Ring 1)</li><li>• <strong>L2:</strong> 0° Straight ONLY (Ring 2)</li><li>• <strong>L3:</strong> 0° Str or 90° R (Ring 3)</li><li>• <strong>L4 (4 opts):</strong> 90° R, 180° U, 270° Q, 360° O (Ring 4)</li>
+          </ul>
+        </div>
+        <div className="p-2 rounded-lg bg-slate-950/70 border border-slate-800">
+          <strong className="text-amber-400">Minor Road (3 Lanes):</strong>
+          <ul className="mt-1 space-y-0.5 text-slate-400">
+            <li>• <strong>L1:</strong> 90° L or 0° Str (Ring 1)</li><li>• <strong>L2:</strong> 0° Straight ONLY (Ring 2)</li><li>• <strong>L3 (5 opts):</strong> Ring 3 (0° Str, 90° R) OR <span className="text-amber-300 font-semibold">Ring 4 (90° R, 180° U, 270° Q)</span></li>
+          </ul>
+        </div>
+      </div>
+    </>
+  );
+}
 
 export default function InstructorPanel({
   mode,
@@ -474,7 +515,7 @@ export default function InstructorPanel({
             </div>
 
             {/* Strict NTSA Roundabout Rule */}
-            <div className="p-2.5 rounded-xl bg-rose-950/70 border border-rose-500/50 text-rose-200 text-[11px] font-semibold flex items-center gap-2">
+            <div className={`${showRuleInspector ? 'flex' : 'hidden'} xl:flex p-2.5 rounded-xl bg-rose-950/70 border border-rose-500/50 text-rose-200 text-[11px] font-semibold items-center gap-2`}>
               <Ban className="w-4 h-4 text-rose-400 shrink-0" />
               <span>
                 <strong className="text-rose-300">CRITICAL NTSA RULE:</strong> Never change lanes on a roundabout! Once you enter a concentric ring, you are strictly prohibited from switching rings until your exit.
@@ -482,7 +523,7 @@ export default function InstructorPanel({
             </div>
 
             {/* 3 Golden Rules */}
-            <div className="bg-slate-950/70 border border-slate-800 rounded-xl p-2.5 space-y-1 text-[11px]">
+            <div className={`${showRuleInspector ? 'block' : 'hidden'} xl:block bg-slate-950/70 border border-slate-800 rounded-xl p-2.5 space-y-1 text-[11px]`}>
               <div className="font-extrabold text-emerald-400 uppercase tracking-wider">
                 The 3 Golden Rules of Model Town Board:
               </div>
@@ -498,7 +539,7 @@ export default function InstructorPanel({
             </div>
 
             {/* Roundabout Options Matrix */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-[11px] text-slate-300">
+            <div className={`${showRuleInspector ? 'grid' : 'hidden'} xl:grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-[11px] text-slate-300`}>
               <div className="p-2 rounded-lg bg-slate-950/70 border border-slate-800">
                 <strong className="text-emerald-400">Major Road (4 Lanes):</strong>
                 <ul className="mt-1 space-y-0.5 text-slate-400">

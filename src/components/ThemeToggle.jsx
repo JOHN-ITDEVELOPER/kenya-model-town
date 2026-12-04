@@ -5,15 +5,15 @@ const STORAGE_KEY = 'kmtb_theme_v1';
 const THEME_CHANGE_EVENT = 'kmtb-theme-change';
 
 export default function ThemeToggle({ compact = false }) {
-  const [theme, setTheme] = useState('dark');
+  const [theme, setTheme] = useState('light');
 
   useEffect(() => {
     const syncTheme = () => {
-      setTheme(document.documentElement.dataset.theme === 'light' ? 'light' : 'dark');
+      setTheme(document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light');
     };
     window.addEventListener(THEME_CHANGE_EVENT, syncTheme);
 
-    let savedTheme = document.documentElement.dataset.theme === 'light' ? 'light' : 'dark';
+    let savedTheme = document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light';
     try {
       const storedTheme = window.localStorage.getItem(STORAGE_KEY);
       if (storedTheme === 'light' || storedTheme === 'dark') {
