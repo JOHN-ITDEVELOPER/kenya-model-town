@@ -141,23 +141,25 @@ export default function GuideLayout({
       </main>
 
       <footer className="border-t border-slate-800 bg-slate-900/70 px-4 py-6 text-xs text-slate-400">
-        <div className="max-w-5xl mx-auto flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-          <div className="space-y-1">
+        <div className="max-w-5xl mx-auto flex flex-col sm:flex-row items-start sm:items-center justify-between gap-5">
+          <div className="w-full space-y-2">
             <p className="font-semibold text-slate-300">Kenya Model Town Board</p>
             <p>{DISCLAIMER_TEXT}</p>
-            <a
-              href="mailto:support@kenyamodeltown.co.ke"
-              className="inline-flex items-center gap-1.5 text-emerald-300 hover:text-emerald-200 transition font-semibold"
-            >
-              <Mail className="w-3.5 h-3.5" aria-hidden="true" />
-              Contact us
-            </a>
-            <a href="tel:+254751172749" className="ml-3 text-emerald-300 hover:text-emerald-200 transition font-semibold">
-              Call: 0751 172 749
-            </a>
+            <div className="flex flex-col gap-1.5 sm:flex-row sm:items-center sm:gap-4">
+              <a
+                href="mailto:support@kenyamodeltown.co.ke"
+                className="inline-flex w-fit items-center gap-1.5 text-emerald-300 hover:text-emerald-200 transition font-semibold"
+              >
+                <Mail className="w-3.5 h-3.5" aria-hidden="true" />
+                Contact us
+              </a>
+              <a href="tel:+254751172749" className="w-fit text-emerald-300 hover:text-emerald-200 transition font-semibold">
+                Call: 0751 172 749
+              </a>
+            </div>
           </div>
-          <div className="space-y-2">
-            <div className="flex flex-wrap gap-4">
+          <div className="w-full space-y-3">
+            <div className="grid grid-cols-2 gap-x-4 gap-y-3 sm:flex sm:flex-wrap">
               <a href="/" className="hover:text-emerald-300">
                 Simulator
               </a>
@@ -172,8 +174,8 @@ export default function GuideLayout({
                 </a>
               ))}
             </div>
-            <div className="flex flex-wrap items-center gap-2 text-[11px] text-slate-500" aria-label="Social media channels coming soon">
-              <span className="inline-flex items-center gap-1.5 font-semibold uppercase tracking-wide">
+            <div className="flex flex-wrap items-center gap-2 border-t border-slate-800 pt-3 text-[11px] text-slate-500" aria-label="Social media channels coming soon">
+              <span className="flex w-full items-center gap-1.5 font-semibold uppercase tracking-wide">
                 <Share2 className="w-3.5 h-3.5" aria-hidden="true" />
                 Socials coming soon
               </span>
