@@ -508,11 +508,53 @@ export default function BoardCanvas({
     : (plottedPath && plottedPath.length > 0 ? plottedPath[plottedPath.length - 1] : null);
   // Drag-and-Drive Interaction State (Direct DOM updates via rAF for 60/120fps touch smoothness)
   const svgRef = useRef(null);
+  const boardContainerRef = useRef(null);
   const carGroupRef = useRef(null);
   const carRotateRef = useRef(null);
   const attractorGroupRef = useRef(null);
 
   const [isDragging, setIsDragging] = useState(false);
+  const [demoBannerPosition, setDemoBannerPosition] = useState(null);
+  const demoBannerDragRef = useRef(null);
+
+  const startDemoBannerDrag = useCallback((event) => {
+    if (event.button !== undefined && event.button !== 0) return;
+    const boardRect = boardContainerRef.current?.getBoundingClientRect();
+    const bannerRect = event.currentTarget.parentElement?.getBoundingClientRect();
+    if (!boardRect || !bannerRect) return;
+
+    event.preventDefault();
+    demoBannerDragRef.current = {
+      offsetX: event.clientX - bannerRect.left,
+      offsetY: event.clientY - bannerRect.top,
+      width: bannerRect.width,
+      height: bannerRect.height
+    };
+  }, []);
+
+  useEffect(() => {
+    const moveDemoBanner = (event) => {
+      const drag = demoBannerDragRef.current;
+      const boardRect = boardContainerRef.current?.getBoundingClientRect();
+      if (!drag || !boardRect) return;
+      const padding = 8;
+      setDemoBannerPosition({
+        x: Math.min(Math.max(event.clientX - boardRect.left - drag.offsetX, padding), Math.max(padding, boardRect.width - drag.width - padding)),
+        y: Math.min(Math.max(event.clientY - boardRect.top - drag.offsetY, padding), Math.max(padding, boardRect.height - drag.height - padding))
+      });
+    };
+    const stopDemoBannerDrag = () => {
+      demoBannerDragRef.current = null;
+    };
+    window.addEventListener('pointermove', moveDemoBanner);
+    window.addEventListener('pointerup', stopDemoBannerDrag);
+    window.addEventListener('pointercancel', stopDemoBannerDrag);
+    return () => {
+      window.removeEventListener('pointermove', moveDemoBanner);
+      window.removeEventListener('pointerup', stopDemoBannerDrag);
+      window.removeEventListener('pointercancel', stopDemoBannerDrag);
+    };
+  }, []);
   const isDraggingRef = useRef(false);
   const activePointerIdRef = useRef(null);
   const dragPosRef = useRef(null);
@@ -703,13 +745,28 @@ export default function BoardCanvas({
 
   return (
 <div
+      ref={boardContainerRef}
       className={`relative w-full rounded-2xl overflow-hidden border-2 sm:border-4 border-amber-900/70 shadow-2xl bg-[#156c36] flex flex-col ${
         fillHeight ? 'h-full' : ''
       }`}
     >
             {/* Live Instructor Commentary Banner during Solution Demo */}
             {showSolutionGuide && activeDemoStepIdx !== null && (
-              <div className="absolute top-2 sm:top-3 left-1/2 -translate-x-1/2 z-10 bg-slate-950/95 border-2 border-amber-400 rounded-xl px-3 sm:px-4 py-1.5 sm:py-2.5 shadow-2xl max-w-xl w-[94%] flex items-center gap-2.5 sm:gap-3 pointer-events-none">
+              <div
+                className={`absolute z-10 bg-slate-950/95 border-2 border-amber-400 rounded-xl px-3 sm:px-4 py-1.5 sm:py-2.5 shadow-2xl max-w-xl w-[94%] flex items-center gap-2.5 sm:gap-3 ${
+                  demoBannerPosition ? '' : 'top-2 sm:top-3 left-1/2 -translate-x-1/2'
+                }`}
+                style={demoBannerPosition ? { left: demoBannerPosition.x, top: demoBannerPosition.y } : undefined}
+              >
+                <button
+                  type="button"
+                  onPointerDown={startDemoBannerDrag}
+                  className="touch-none cursor-grab active:cursor-grabbing -ml-1 p-1 text-amber-300 hover:text-amber-200"
+                  aria-label="Drag live demonstration message"
+                  title="Drag to move this message"
+                >
+                  <span aria-hidden="true" className="text-base leading-none">⠿</span>
+                </button>
                 <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-amber-400 text-slate-950 font-black text-[11px] sm:text-xs flex items-center justify-center shrink-0">
                   {activeDemoStepIdx + 1}/{solutionCommentarySteps.length}
                 </div>
