@@ -39,12 +39,15 @@ export async function fulfillPaymentTransaction(
     }
 
     const payment = paymentSnap.data;
+    const numericCode = Number(resultCode);
+    const mayStillBeProcessing =
+      payment.status === 'FAILED' && Number(payment.resultCode) === 4999;
 
     // Prevent duplicate granting if callback + polling race
     if (
       (payment.status === 'COMPLETED' && payment.fulfilled === true) ||
-      payment.status === 'FAILED' ||
-      payment.status === 'CANCELLED'
+      ((payment.status === 'FAILED' || payment.status === 'CANCELLED') &&
+        !mayStillBeProcessing)
     ) {
       await deliverPaymentStatusEmail(adminDb, checkoutRequestId, payment);
       return {
@@ -55,7 +58,6 @@ export async function fulfillPaymentTransaction(
       };
     }
 
-    const numericCode = Number(resultCode);
     const nowTs = fsTimestamp(new Date());
     const paymentDocName = adminDb.docName('payments', checkoutRequestId);
     const paymentPrecondition = paymentSnap.updateTime

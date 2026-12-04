@@ -45,8 +45,10 @@ export default async function handler(req, res) {
       return res.status(403).json({ error: 'Access denied.' });
     }
 
-    // Already finalized (e.g. via Daraja webhook callback)
-    if (payment.status !== 'PENDING') {
+    // Code 4999 means Daraja is still processing; allow old records finalized as FAILED to be rechecked.
+    const mayStillBeProcessing =
+      payment.status === 'FAILED' && Number(payment.resultCode) === 4999;
+    if (payment.status !== 'PENDING' && !mayStillBeProcessing) {
       await deliverPaymentStatusEmail(adminDb, checkoutRequestId, payment);
       return res.status(200).json({
         status: payment.status,

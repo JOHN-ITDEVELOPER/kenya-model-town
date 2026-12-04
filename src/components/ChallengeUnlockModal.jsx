@@ -53,7 +53,10 @@ export default function ChallengeUnlockModal({
         record.resultDesc || 'Payment confirmed and access unlocked!'
       );
       setErrorMsg('');
-    } else if (record.status === 'CANCELLED' || record.status === 'FAILED') {
+    } else if (
+      (record.status === 'CANCELLED' || record.status === 'FAILED') &&
+      Number(record.resultCode) !== 4999
+    ) {
       setPhase('failed');
       setErrorMsg(
         record.resultDesc ||
@@ -61,6 +64,10 @@ export default function ChallengeUnlockModal({
             ? 'M-Pesa prompt was cancelled on your phone.'
             : 'M-Pesa payment failed. Please try again.')
       );
+    } else if (Number(record.resultCode) === 4999) {
+      setPhase('pending');
+      setStatusMessage(record.resultDesc || 'M-Pesa is still processing the transaction.');
+      setErrorMsg('');
     }
   }, []);
 

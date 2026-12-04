@@ -277,6 +277,14 @@ export async function queryStkPushStatus({ cfg, checkoutRequestId }) {
     };
   }
 
+  if (Number(data.ResultCode) === 4999) {
+    return {
+      stillProcessing: true,
+      resultCode: 4999,
+      resultDesc: data.ResultDesc || data.ResponseDescription || 'Transaction is still being processed.'
+    };
+  }
+
   if (!response.ok && data.ResultCode === undefined) {
     const err = new Error(
       formatDarajaErrorMessage(
