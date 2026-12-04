@@ -1,7 +1,8 @@
 import React from 'react';
-import { ArrowLeft, BookOpen, ShieldAlert, ExternalLink, Mail, Share2 } from 'lucide-react';
-import { DISCLAIMER_TEXT, GUIDE_LINKS, LEGAL_LINKS } from '../seo/routes';
+import { ArrowLeft, BookOpen, ShieldAlert, ExternalLink } from 'lucide-react';
+import { DISCLAIMER_TEXT, GUIDE_LINKS } from '../seo/routes';
 import ThemeToggle from '../components/ThemeToggle';
+import SiteFooter from '../components/SiteFooter';
 
 export default function GuideLayout({
   currentPath,
@@ -140,53 +141,7 @@ export default function GuideLayout({
         </article>
       </main>
 
-      <footer className="border-t border-slate-800 bg-slate-900/70 px-4 py-6 text-xs text-slate-400">
-        <div className="max-w-5xl mx-auto flex flex-col sm:flex-row items-start sm:items-center justify-between gap-5">
-          <div className="w-full space-y-2">
-            <p className="font-semibold text-slate-300">Kenya Model Town Board</p>
-            <p>{DISCLAIMER_TEXT}</p>
-            <div className="flex flex-col gap-1.5 sm:flex-row sm:items-center sm:gap-4">
-              <a
-                href="mailto:support@kenyamodeltown.co.ke"
-                className="inline-flex w-fit items-center gap-1.5 text-emerald-300 hover:text-emerald-200 transition font-semibold"
-              >
-                <Mail className="w-3.5 h-3.5" aria-hidden="true" />
-                Contact us
-              </a>
-              <a href="tel:+254751172749" className="w-fit text-emerald-300 hover:text-emerald-200 transition font-semibold">
-                Call: 0751 172 749
-              </a>
-            </div>
-          </div>
-          <div className="w-full space-y-3">
-            <div className="grid grid-cols-2 gap-x-4 gap-y-3 sm:flex sm:flex-wrap">
-              <a href="/" className="hover:text-emerald-300">
-                Simulator
-              </a>
-              {GUIDE_LINKS.map((g) => (
-                <a key={g.path} href={g.path} className="hover:text-emerald-300">
-                  {g.label}
-                </a>
-              ))}
-              {LEGAL_LINKS.map((l) => (
-                <a key={l.path} href={l.path} className="hover:text-emerald-300">
-                  {l.label}
-                </a>
-              ))}
-            </div>
-            <div className="flex flex-wrap items-center gap-2 border-t border-slate-800 pt-3 text-[11px] text-slate-500" aria-label="Social media channels coming soon">
-              <span className="flex w-full items-center gap-1.5 font-semibold uppercase tracking-wide">
-                <Share2 className="w-3.5 h-3.5" aria-hidden="true" />
-                Socials coming soon
-              </span>
-              <span>Facebook</span>
-              <span>Instagram</span>
-              <span>TikTok</span>
-              <span>YouTube</span>
-            </div>
-          </div>
-        </div>
-      </footer>
+      <SiteFooter />
     </div>
   );
 }

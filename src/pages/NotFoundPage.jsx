@@ -1,7 +1,8 @@
 import React from 'react';
 import { ArrowLeft } from 'lucide-react';
-import { DISCLAIMER_TEXT, GUIDE_LINKS } from '../seo/routes';
+import { GUIDE_LINKS } from '../seo/routes';
 import ThemeToggle from '../components/ThemeToggle';
+import SiteFooter from '../components/SiteFooter';
 
 export default function NotFoundPage() {
   return (
@@ -43,9 +44,7 @@ export default function NotFoundPage() {
         </div>
       </main>
 
-      <footer className="border-t border-slate-800 px-4 py-4 text-center text-xs text-slate-500">
-        {DISCLAIMER_TEXT}
-      </footer>
+      <SiteFooter />
     </div>
   );
 }

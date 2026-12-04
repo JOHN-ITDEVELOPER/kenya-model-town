@@ -119,3 +119,21 @@ html[data-theme='light'] [class~='border-emerald-700/60'] {
   padding-bottom: env(safe-area-inset-bottom, 0px);
   padding-left: env(safe-area-inset-left, 0px);
 }
+
+@media (max-width: 1023px) and (prefers-reduced-motion: no-preference) {
+  .mobile-game-mode-attention {
+    animation: game-mode-attention 1.8s ease-in-out infinite;
+  }
+
+  @keyframes game-mode-attention {
+    0%,
+    100% {
+      box-shadow: 0 0 0 0 rgb(16 185 129 / 0), 0 4px 8px rgb(5 150 105 / 0.25);
+      filter: brightness(1);
+    }
+    50% {
+      box-shadow: 0 0 0 5px rgb(52 211 153 / 0.28), 0 6px 16px rgb(5 150 105 / 0.42);
+      filter: brightness(1.12);
+    }
+  }
+}
