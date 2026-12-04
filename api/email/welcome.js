@@ -1,6 +1,7 @@
 import {
   getFirebaseAdmin,
   verifyFirebaseBearerToken,
+  assertUserAccountActive,
   toFirestoreFields,
   fsTimestamp
 } from '../_lib/firebaseAdmin.js';
@@ -18,6 +19,7 @@ export default async function handler(req, res) {
     }
 
     const { adminDb } = getFirebaseAdmin();
+    await assertUserAccountActive(adminDb, decodedUser.uid);
     const userSnap = await adminDb.getDoc('users', decodedUser.uid);
     if (!userSnap.exists) {
       return res.status(404).json({ error: 'User profile not found.' });

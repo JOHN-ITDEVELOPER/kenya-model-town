@@ -1,11 +1,12 @@
 import crypto from 'crypto';
 
 const FIRESTORE_SCOPE = 'https://www.googleapis.com/auth/datastore';
+const IDENTITY_TOOLKIT_SCOPE = 'https://www.googleapis.com/auth/identitytoolkit';
 const GOOGLE_TOKEN_URL = 'https://oauth2.googleapis.com/token';
 const FIREBASE_PUBLIC_CERTS_URL =
   'https://www.googleapis.com/robot/v1/metadata/x509/securetoken@system.gserviceaccount.com';
 
-let cachedAccessToken = null;
+const cachedAccessTokens = new Map();
 let cachedCerts = { map: null, expiresAtMs: 0 };
 
 function base64UrlEncode(input) {
@@ -111,13 +112,11 @@ export function getRequiredServiceAccount() {
   return sa;
 }
 
-async function getGoogleAccessToken(sa) {
+async function getGoogleAccessToken(sa, scope = FIRESTORE_SCOPE) {
   const nowMs = Date.now();
-  if (
-    cachedAccessToken &&
-    cachedAccessToken.clientEmail === sa.client_email &&
-    cachedAccessToken.expiresAtMs - 60000 > nowMs
-  ) {
+  const cacheKey = `${sa.client_email}:${scope}`;
+  const cachedAccessToken = cachedAccessTokens.get(cacheKey);
+  if (cachedAccessToken && cachedAccessToken.expiresAtMs - 60000 > nowMs) {
     return cachedAccessToken.token;
   }
 
@@ -127,7 +126,7 @@ async function getGoogleAccessToken(sa) {
     JSON.stringify({
       iss: sa.client_email,
       sub: sa.client_email,
-      scope: FIRESTORE_SCOPE,
+      scope,
       aud: GOOGLE_TOKEN_URL,
       iat: nowSec,
       exp: nowSec + 3600
@@ -168,11 +167,10 @@ async function getGoogleAccessToken(sa) {
     throw err;
   }
 
-  cachedAccessToken = {
-    clientEmail: sa.client_email,
+  cachedAccessTokens.set(cacheKey, {
     token: data.access_token,
     expiresAtMs: nowMs + (Number(data.expires_in) || 3600) * 1000
-  };
+  });
   return data.access_token;
 }
 
@@ -353,6 +351,18 @@ export function fsTimestamp(dateOrMs = new Date()) {
   return { __timestampIso: iso };
 }
 
+export async function assertUserAccountActive(adminDb, uid) {
+  const [profileSnap, deletedSnap] = await Promise.all([
+    adminDb.getDoc('users', uid),
+    adminDb.getDoc('deleted_accounts', uid)
+  ]);
+  if (deletedSnap.exists || profileSnap.data?.accountDisabled === true) {
+    const err = new Error('This account is disabled or has been deleted.');
+    err.statusCode = 403;
+    throw err;
+  }
+}
+
 export function getFirebaseAdmin() {
   const sa = getRequiredServiceAccount();
   const projectId = sa.project_id;
@@ -407,12 +417,43 @@ export function getFirebaseAdmin() {
     return json;
   };
 
+  const manageAuthUser = async (uid, operation) => {
+    const token = await getGoogleAccessToken(sa, IDENTITY_TOOLKIT_SCOPE);
+    const isDelete = operation === 'delete';
+    const endpoint = isDelete ? 'accounts:delete' : 'accounts:update';
+    const body = isDelete
+      ? { localId: uid }
+      : { localId: uid, disableUser: operation === 'disable' };
+    const res = await fetch(
+      `https://identitytoolkit.googleapis.com/v1/projects/${encodeURIComponent(projectId)}/${endpoint}`,
+      {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${token}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify(body)
+      }
+    );
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      const err = new Error(
+        json.error?.message || `Firebase Authentication request failed (HTTP ${res.status}).`
+      );
+      err.statusCode = res.status;
+      err.code = String(json.error?.message || '').split(':')[0].trim();
+      throw err;
+    }
+    return json;
+  };
+
   return {
     adminDb: {
       projectId,
       docName,
       getDoc,
       commitWrites
-    }
+    },
+    manageAuthUser
   };
 }

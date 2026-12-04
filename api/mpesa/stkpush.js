@@ -1,6 +1,7 @@
 import {
   getFirebaseAdmin,
   verifyFirebaseBearerToken,
+  assertUserAccountActive,
   toFirestoreFields,
   fsTimestamp
 } from '../_lib/firebaseAdmin.js';
@@ -22,6 +23,7 @@ export default async function handler(req, res) {
   try {
     const decodedUser = await verifyFirebaseBearerToken(req);
     const { adminDb } = getFirebaseAdmin();
+    await assertUserAccountActive(adminDb, decodedUser.uid);
     const cfg = getDarajaConfig();
     assertDarajaConfigured(cfg);
 

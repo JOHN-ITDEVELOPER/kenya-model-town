@@ -139,7 +139,8 @@ export default function PrivacyPolicyPage() {
         <ul className="list-disc list-inside space-y-2 text-slate-300">
           <li>
             <strong>Account &amp; learning progress:</strong> Kept while your account remains active
-            or until you ask us to delete it.
+            or until it is deleted. A minimal account-deletion marker is retained to prevent a
+            deleted account from being recreated by a still-valid sign-in session.
           </li>
           <li>
             <strong>M-Pesa payment records:</strong> Kept for <strong>7 years</strong> from the

@@ -222,6 +222,36 @@ export const fetchAllUsers = async (adminUser) => {
   return snapshot.docs.map((d) => ({ id: d.id, ...d.data() }));
 };
 
+export const manageUserAccount = async (adminUser, targetUid, action) => {
+  if (!isUserAdmin(adminUser)) {
+    throw new Error('Access Denied: Admin privileges required.');
+  }
+  if (!targetUid || !['disable', 'enable', 'delete'].includes(action)) {
+    throw new Error('A valid user and account action are required.');
+  }
+  if (targetUid === adminUser.uid) {
+    throw new Error('You cannot change your own account here.');
+  }
+  if (!auth?.currentUser) {
+    throw new Error('Please sign in as an administrator.');
+  }
+
+  const idToken = await auth.currentUser.getIdToken();
+  const response = await fetch('/api/admin/manage-user', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${idToken}`
+    },
+    body: JSON.stringify({ uid: targetUid, action })
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    throw new Error(data.error || `Account action failed (HTTP ${response.status}).`);
+  }
+  return data;
+};
+
 /**
  * Grant a specific custom challenge unlock to a user (Admin manual/test activation).
  */

@@ -12,11 +12,13 @@ import {
   Unlock,
   Clock,
   Wallet,
-  Receipt
+  Receipt,
+  Trash2
 } from 'lucide-react';
 import {
   fetchAllUsers,
   fetchRecentPayments,
+  manageUserAccount,
   grant90DayPass,
   revoke90DayPass,
   grantChallengeUnlock,
@@ -185,6 +187,45 @@ export default function AdminDashboard({
       } else {
         await grantChallengeUnlock(user, targetUid, challengeId);
       }
+      await loadUsers();
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setBusyUid(null);
+    }
+  };
+
+  const handleToggleAccount = async (targetUser) => {
+    const uid = targetUser.uid || targetUser.id;
+    const isDisabled = Boolean(targetUser.accountDisabled);
+    const action = isDisabled ? 'enable' : 'disable';
+    const confirmation = isDisabled
+      ? 'Re-enable this user’s Firebase sign-in and account access?'
+      : 'Disable this user’s Firebase sign-in and account access? Their profile and payment history will be retained.';
+    if (!window.confirm(confirmation)) return;
+
+    setBusyUid(uid);
+    setError('');
+    try {
+      await manageUserAccount(user, uid, action);
+      await loadUsers();
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setBusyUid(null);
+    }
+  };
+
+  const handleDeleteAccount = async (targetUser) => {
+    const uid = targetUser.uid || targetUser.id;
+    const confirmation =
+      'Permanently delete this user’s Firebase sign-in, profile, and learning progress? M-Pesa transaction records will be retained. This cannot be undone.';
+    if (!window.confirm(confirmation)) return;
+
+    setBusyUid(uid);
+    setError('');
+    try {
+      await manageUserAccount(user, uid, 'delete');
       await loadUsers();
     } catch (err) {
       setError(err.message);
@@ -405,6 +446,8 @@ export default function AdminDashboard({
                   const unlockedIds = u.unlockedChallengeIds || [];
                   const isSelectedChallengeUnlocked =
                     selectedChallengeGrant && unlockedIds.includes(selectedChallengeGrant);
+                  const cannotManageAccount =
+                    uid === user?.uid || u.role === 'admin';
 
                   return (
                     <tr key={uid} className="hover:bg-slate-900/60 transition">
@@ -426,6 +469,11 @@ export default function AdminDashboard({
                               {u.displayName || 'Student'}
                               {u.role === 'admin' && (
                                 <ShieldCheck className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                              )}
+                              {u.accountDisabled && (
+                                <span className="text-[9px] font-black uppercase px-1.5 py-0.5 rounded bg-rose-500/15 text-rose-300 border border-rose-400/30">
+                                  Disabled
+                                </span>
                               )}
                             </div>
                             <div className="text-[10px] text-slate-400 truncate">{u.email}</div>
@@ -460,6 +508,40 @@ export default function AdminDashboard({
 
                       <td className="py-2.5 px-3 text-right whitespace-nowrap">
                         <div className="flex items-center justify-end gap-1.5">
+                          <button
+                            type="button"
+                            disabled={busyUid === uid || cannotManageAccount}
+                            onClick={() => handleToggleAccount(u)}
+                            className={`px-2 py-1 rounded text-[10px] font-bold border transition disabled:opacity-40 ${
+                              u.accountDisabled
+                                ? 'bg-emerald-950/60 border-emerald-700/60 text-emerald-300 hover:bg-emerald-900/60'
+                                : 'bg-amber-950/60 border-amber-700/60 text-amber-300 hover:bg-amber-900/60'
+                            }`}
+                            title={
+                              cannotManageAccount
+                                ? 'Admin accounts cannot be changed here.'
+                                : undefined
+                            }
+                            aria-label={
+                              u.accountDisabled ? 'Enable account' : 'Disable account'
+                            }
+                          >
+                            {u.accountDisabled ? 'Enable' : 'Disable'}
+                          </button>
+                          <button
+                            type="button"
+                            disabled={busyUid === uid || cannotManageAccount}
+                            onClick={() => handleDeleteAccount(u)}
+                            className="px-2 py-1 rounded text-[10px] font-bold border border-rose-700/60 bg-rose-950/60 text-rose-300 hover:bg-rose-900/60 transition disabled:opacity-40"
+                            title={
+                              cannotManageAccount
+                                ? 'Admin accounts cannot be changed here.'
+                                : 'Delete account and profile; retain payment records.'
+                            }
+                            aria-label={`Delete ${u.displayName || 'user'} account`}
+                          >
+                            <Trash2 className="w-3 h-3" />
+                          </button>
                           {selectedChallengeGrant && (
                             <button
                               type="button"

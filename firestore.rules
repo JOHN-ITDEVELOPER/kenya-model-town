@@ -9,6 +9,17 @@ service cloud.firestore {
       return isSignedIn() && request.auth.token.email == 'johnnjenga7852@gmail.com';
     }
 
+    function isProfileEnabled(userId) {
+      let userPath = /databases/$(database)/documents/users/$(userId);
+      return !exists(userPath) || get(userPath).data.accountDisabled != true;
+    }
+
+    function isAccountEnabled() {
+      return isSignedIn() &&
+        !exists(/databases/$(database)/documents/deleted_accounts/$(request.auth.uid)) &&
+        isProfileEnabled(request.auth.uid);
+    }
+
     // Custom Instructor Challenges
     match /challenges/{challengeId} {
       allow read: if true;
@@ -29,6 +40,7 @@ service cloud.firestore {
       allow create: if isAdmin() || (
         isSignedIn() &&
         request.auth.uid == userId &&
+        !exists(/databases/$(database)/documents/deleted_accounts/$(userId)) &&
         request.resource.data.role == 'student' &&
         request.resource.data.unlockedChallengeIds.size() == 0 &&
         request.resource.data.passExpiresAt == null
@@ -38,11 +50,15 @@ service cloud.firestore {
       allow update: if isAdmin() || (
         isSignedIn() &&
         request.auth.uid == userId &&
+        resource.data.accountDisabled != true &&
+        !exists(/databases/$(database)/documents/deleted_accounts/$(userId)) &&
         !request.resource.data.diff(resource.data).affectedKeys()
           .hasAny([
             'unlockedChallengeIds',
             'passExpiresAt',
             'role',
+            'accountDisabled',
+            'accountDisabledAt',
             'welcomeEmailStatus',
             'welcomeEmailSentAt',
             'welcomeEmailError',
@@ -56,13 +72,19 @@ service cloud.firestore {
           ])
       );
 
-      allow delete: if isAdmin();
+      allow delete: if false;
     }
 
     // M-Pesa Payment Records (read by owner or admin; written exclusively by server Admin SDK)
     match /payments/{paymentId} {
-      allow read: if isAdmin() || (isSignedIn() && resource.data.uid == request.auth.uid);
+      allow read: if isAdmin() ||
+        (isAccountEnabled() && resource.data.uid == request.auth.uid);
       allow write: if false;
+    }
+
+    // Account tombstones prevent deleted users from recreating profiles with still-valid ID tokens.
+    match /deleted_accounts/{userId} {
+      allow read, write: if false;
     }
 
     // Internal Daraja Verification Nonces & MerchantRequestIDs (strictly server-only)

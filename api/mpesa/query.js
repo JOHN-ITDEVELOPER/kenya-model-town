@@ -1,6 +1,7 @@
 import {
   getFirebaseAdmin,
-  verifyFirebaseBearerToken
+  verifyFirebaseBearerToken,
+  assertUserAccountActive
 } from '../_lib/firebaseAdmin.js';
 import {
   getDarajaConfig,
@@ -34,6 +35,7 @@ export default async function handler(req, res) {
     }
 
     const { adminDb } = getFirebaseAdmin();
+    await assertUserAccountActive(adminDb, decodedUser.uid);
     const paymentSnap = await adminDb.getDoc('payments', checkoutRequestId);
     if (!paymentSnap.exists) {
       return res.status(404).json({ error: 'Payment transaction not found.' });

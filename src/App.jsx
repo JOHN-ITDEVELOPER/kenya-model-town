@@ -174,6 +174,7 @@ export default function App() {
   // Firebase Auth, User Profile & Monetization State
   const [user, setUser] = useState(null);
   const [userProfile, setUserProfile] = useState(null);
+  const [accountDisabledNotice, setAccountDisabledNotice] = useState('');
   const [authLoading, setAuthLoading] = useState(true);
   const [showAdminBuilder, setShowAdminBuilder] = useState(false);
   const [showAdminDashboard, setShowAdminDashboard] = useState(false);
@@ -316,7 +317,28 @@ export default function App() {
       setUserProfile(null);
       return;
     }
+    let profilePreviouslyLoaded = false;
     const unsub = subscribeToUserProfile(user.uid, (prof) => {
+      if (prof?.accountDisabled) {
+        setAccountDisabledNotice('disabled');
+        setUserProfile(null);
+        setShowAdminBuilder(false);
+        setShowAdminDashboard(false);
+        setUnlockModalChallenge(null);
+        signOut(auth).catch((err) => {
+          console.error('Could not sign out disabled account:', err);
+        });
+        return;
+      }
+      if (!prof && profilePreviouslyLoaded) {
+        setAccountDisabledNotice('deleted');
+        setUserProfile(null);
+        signOut(auth).catch((err) => {
+          console.error('Could not sign out deleted account:', err);
+        });
+        return;
+      }
+      if (prof) profilePreviouslyLoaded = true;
       setUserProfile(prof);
       if (Array.isArray(prof?.completedChallenges) && prof.completedChallenges.length > 0) {
         setCompletedChallenges((prev) =>
@@ -953,6 +975,23 @@ export default function App() {
   }, []);
 
   const inspectedNode = BOARD_NODES[inspectedNodeId] || BOARD_NODES.MS_N_L3_ENTRY;
+
+  if (accountDisabledNotice) {
+    return (
+      <div className="min-h-screen bg-slate-950 text-slate-100 flex items-center justify-center p-6">
+        <div className="max-w-md rounded-2xl border border-amber-500/40 bg-slate-900 p-6 text-center shadow-2xl">
+          <h1 className="text-lg font-black text-white">
+            {accountDisabledNotice === 'deleted' ? 'Account deleted' : 'Account disabled'}
+          </h1>
+          <p className="mt-2 text-sm text-slate-300">
+            {accountDisabledNotice === 'deleted'
+              ? 'This account has been deleted. Sign in with a different account to continue.'
+              : 'This account has been disabled. Contact the platform administrator if you believe this is a mistake.'}
+          </p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col font-sans select-none">

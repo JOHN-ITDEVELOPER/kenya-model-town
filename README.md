@@ -72,6 +72,14 @@ commit it to the repository. The default sender is
 `RESEND_FROM_EMAIL` to a bare address or a `Name <email@domain>` value (without wrapping quotes).
 Redeploy after updating the environment variables.
 
+### Admin Account Management
+
+The admin dashboard can disable or re-enable a learner’s Firebase Authentication account, or
+permanently delete the sign-in and profile while retaining M-Pesa transaction records. The server
+service account must have the **Firebase Authentication Admin** IAM role, and the Identity Toolkit
+API must be enabled in the Google Cloud project. Account actions are performed by the server; do not
+grant these permissions to the browser or expose service-account credentials.
+
 ---
 
 ## 🛠️ Tech Stack
