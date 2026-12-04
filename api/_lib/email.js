@@ -1,7 +1,7 @@
 import { fsTimestamp, toFirestoreFields } from './firebaseAdmin.js';
 
 const RESEND_EMAILS_URL = 'https://api.resend.com/emails';
-const DEFAULT_FROM_EMAIL = 'support@kenyamodeltown.co.ke';
+const DEFAULT_FROM_EMAIL = 'support@mail.kenyamodeltown.co.ke';
 const SITE_URL = 'https://kenyamodeltown.co.ke';
 const SUPPORT_EMAIL = 'support@kenyamodeltown.co.ke';
 
@@ -23,7 +23,7 @@ function getFromEmail() {
     (displayNameMatch && !displayNameMatch[1].trim())
   ) {
     throw new Error(
-      'Invalid RESEND_FROM_EMAIL. Use a bare address like support@kenyamodeltown.co.ke or Name <support@kenyamodeltown.co.ke>; do not include wrapping quotes.'
+      'Invalid RESEND_FROM_EMAIL. Use a bare address like support@mail.kenyamodeltown.co.ke or Name <support@mail.kenyamodeltown.co.ke>; do not include wrapping quotes.'
     );
   }
 

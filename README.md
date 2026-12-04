@@ -68,7 +68,7 @@ npm run preview
 The server sends account welcome emails and M-Pesa payment status emails through Resend. Add
 `RESEND_API_KEY` to the server environment in Vercel; never expose it as a `VITE_` variable or
 commit it to the repository. The default sender is
-`support@kenyamodeltown.co.ke`. If you want a different sender on your verified domain, set
+`support@mail.kenyamodeltown.co.ke`. If you want a different sender on your verified domain, set
 `RESEND_FROM_EMAIL` to a bare address or a `Name <email@domain>` value (without wrapping quotes).
 Redeploy after updating the environment variables.
 
