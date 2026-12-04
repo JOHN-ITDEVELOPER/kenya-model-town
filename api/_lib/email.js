@@ -1,9 +1,34 @@
 import { fsTimestamp, toFirestoreFields } from './firebaseAdmin.js';
 
 const RESEND_EMAILS_URL = 'https://api.resend.com/emails';
-const DEFAULT_FROM_EMAIL = 'Kenya Model Town <support@kenyamodeltown.co.ke>';
+const DEFAULT_FROM_EMAIL = 'support@kenyamodeltown.co.ke';
 const SITE_URL = 'https://kenyamodeltown.co.ke';
 const SUPPORT_EMAIL = 'support@kenyamodeltown.co.ke';
+
+function getFromEmail() {
+  let from = process.env.RESEND_FROM_EMAIL?.trim() || DEFAULT_FROM_EMAIL;
+  if (
+    (from.startsWith('"') && from.endsWith('"')) ||
+    (from.startsWith("'") && from.endsWith("'"))
+  ) {
+    from = from.slice(1, -1).trim();
+  }
+
+  const displayNameMatch = from.match(/^(.+?)\s*<([^<>]+)>$/);
+  const address = displayNameMatch ? displayNameMatch[2].trim() : from;
+  const emailPattern = /^[^\s<>@]+@[^\s<>@]+\.[^\s<>@]+$/;
+  if (
+    !emailPattern.test(address) ||
+    /[\r\n]/.test(from) ||
+    (displayNameMatch && !displayNameMatch[1].trim())
+  ) {
+    throw new Error(
+      'Invalid RESEND_FROM_EMAIL. Use a bare address like support@kenyamodeltown.co.ke or Name <support@kenyamodeltown.co.ke>; do not include wrapping quotes.'
+    );
+  }
+
+  return from;
+}
 
 const escapeHtml = (value) =>
   String(value ?? '')
@@ -27,7 +52,7 @@ async function sendResendEmail({ to, subject, html, text, idempotencyKey }) {
       'Idempotency-Key': idempotencyKey
     },
     body: JSON.stringify({
-      from: process.env.RESEND_FROM_EMAIL?.trim() || DEFAULT_FROM_EMAIL,
+      from: getFromEmail(),
       to: [to],
       reply_to: SUPPORT_EMAIL,
       subject,
