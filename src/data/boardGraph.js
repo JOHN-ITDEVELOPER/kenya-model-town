@@ -1029,13 +1029,13 @@ export const buildBoardEdges = () => {
   addEdge('ME_W_L2_MID', 'ME_W_L1_ENTRY', { turn: 'left' });
   addEdge('ME_W_L1_MID', 'ME_W_L2_ENTRY', { turn: 'right' });
 
-  // Legacy direct shifts on ME_W
-  addEdge('ME_W_L4_START', 'ME_W_L3_ENTRY', { turn: 'left' });
-  addEdge('ME_W_L3_START', 'ME_W_L4_ENTRY', { turn: 'right' });
-  addEdge('ME_W_L3_START', 'ME_W_L2_ENTRY', { turn: 'left' });
-  addEdge('ME_W_L2_START', 'ME_W_L3_ENTRY', { turn: 'right' });
-  addEdge('ME_W_L2_START', 'ME_W_L1_ENTRY', { turn: 'left' });
-  addEdge('ME_W_L1_START', 'ME_W_L2_ENTRY', { turn: 'right' });
+  // Legacy direct shifts on ME_W (penalized slightly so solver prefers smooth START -> MID -> ENTRY)
+  addEdge('ME_W_L4_START', 'ME_W_L3_ENTRY', { turn: 'left', solverPenalty: 40 });
+  addEdge('ME_W_L3_START', 'ME_W_L4_ENTRY', { turn: 'right', solverPenalty: 40 });
+  addEdge('ME_W_L3_START', 'ME_W_L2_ENTRY', { turn: 'left', solverPenalty: 40 });
+  addEdge('ME_W_L2_START', 'ME_W_L3_ENTRY', { turn: 'right', solverPenalty: 40 });
+  addEdge('ME_W_L2_START', 'ME_W_L1_ENTRY', { turn: 'left', solverPenalty: 40 });
+  addEdge('ME_W_L1_START', 'ME_W_L2_ENTRY', { turn: 'right', solverPenalty: 40 });
 
   addEdge('ME_E_L4_EXIT', 'ME_E_L3_END', { turn: 'left' });
   addEdge('ME_E_L3_EXIT', 'ME_E_L4_END', { turn: 'right' });
@@ -1093,6 +1093,16 @@ export const buildBoardEdges = () => {
     addEdge(`MN_S_L${l}_START`, `MN_S_L${l}_MID`);
     addEdge(`MN_S_L${l}_MID`, `MN_S_L${l}_ENTRY`);
   });
+  addEdge('MN_N_L3_EXIT', 'MN_N_L2_MID', { turn: 'left' });
+  addEdge('MN_N_L2_EXIT', 'MN_N_L3_MID', { turn: 'right' });
+  addEdge('MN_N_L2_EXIT', 'MN_N_L1_MID', { turn: 'left' });
+  addEdge('MN_N_L1_EXIT', 'MN_N_L2_MID', { turn: 'right' });
+
+  addEdge('MN_N_L3_MID', 'MN_N_L2_TOP', { turn: 'left' });
+  addEdge('MN_N_L2_MID', 'MN_N_L3_TOP', { turn: 'right' });
+  addEdge('MN_N_L2_MID', 'MN_N_L1_TOP', { turn: 'left' });
+  addEdge('MN_N_L1_MID', 'MN_N_L2_TOP', { turn: 'right' });
+
   addEdge('MN_S_L1_START', 'MN_S_L2_MID', { turn: 'left' });
   addEdge('MN_S_L2_START', 'MN_S_L1_MID', { turn: 'right' });
   addEdge('MN_S_L2_START', 'MN_S_L3_MID', { turn: 'left' });
@@ -1347,8 +1357,9 @@ export const buildBoardEdges = () => {
   // 18. Top Perimeter Two-Way Road & Flush Parking Connections
   addEdge('MN_N_L1_TOP', 'TOP_W_JCT_N', { turn: 'left', solverPenalty: 6000 });
   addEdge('MN_N_L1_TOP', 'TOP_W_FLUSH_E', { turn: 'left' });
-  addEdge('MN_N_L1_TOP', 'TOP_W_FLUSH_APPROACH', { turn: 'left' });
-  addEdge('MN_N_L2_TOP', 'TOP_W_FLUSH_APPROACH', { turn: 'left' });
+  addEdge('MN_N_L1_TOP', 'TOP_W_FLUSH_APPROACH', { turn: 'left', solverPenalty: 80 });
+  addEdge('MN_N_L2_TOP', 'TOP_W_FLUSH_E', { turn: 'left', solverPenalty: 45 });
+  addEdge('MN_N_L2_TOP', 'TOP_W_FLUSH_APPROACH', { turn: 'left', solverPenalty: 80 });
   addEdge('MN_N_L2_TOP', 'TOP_E_JCT_N', { turn: 'right' });
   addEdge('MN_N_L3_TOP', 'TOP_E_JCT_N', { turn: 'right' });
   addEdge('MN_N_L3_TOP', 'MN_S_L3_START', { turn: 'right' });

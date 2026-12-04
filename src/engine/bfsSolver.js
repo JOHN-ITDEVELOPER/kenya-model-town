@@ -1,5 +1,90 @@
 import { NODES, BOARD_NODES, EDGES, ALL_EDGES } from '../data/boardGraph.js';
 
+const getTopRoadFamily = (nodeId) => {
+  if (nodeId.startsWith('TOP_E_')) return 'TOP_E';
+  if (nodeId.startsWith('TOP_W_')) return 'TOP_W';
+  return null;
+};
+
+const isNodeOnSegment = (node, from, to, includeStart = false) => {
+  const dx = to.x - from.x;
+  const dy = to.y - from.y;
+  const lengthSquared = dx * dx + dy * dy;
+  if (lengthSquared === 0) return false;
+
+  const projection =
+    ((node.x - from.x) * dx + (node.y - from.y) * dy) / lengthSquared;
+  if (projection < (includeStart ? 0 : Number.EPSILON) || projection >= 1) {
+    return false;
+  }
+
+  const closestX = from.x + projection * dx;
+  const closestY = from.y + projection * dy;
+  return Math.hypot(node.x - closestX, node.y - closestY) <= 4;
+};
+
+export const edgeCrossesBlockedNode = (fromId, toId, blockedNodes = []) => {
+  const from = BOARD_NODES[fromId];
+  const to = BOARD_NODES[toId];
+  if (!from || !to || from.zone === 'roundabout' || to.zone === 'roundabout') {
+    return null;
+  }
+
+  for (const blockedId of blockedNodes) {
+    const blocked = BOARD_NODES[blockedId];
+    if (
+      !blocked ||
+      blockedId === fromId ||
+      blockedId === toId ||
+      (blocked.zone !== from.zone && blocked.zone !== to.zone)
+    ) {
+      continue;
+    }
+
+    if (isNodeOnSegment(blocked, from, to)) {
+      return blockedId;
+    }
+  }
+
+  const roadFamily = getTopRoadFamily(toId);
+  if (!roadFamily || getTopRoadFamily(fromId) === roadFamily) return null;
+
+  if (from.zone === 'minor_north') {
+    const roadEntry = { x: from.x, y: to.y };
+    for (const blockedId of blockedNodes) {
+      const blocked = BOARD_NODES[blockedId];
+      if (
+        blocked &&
+        getTopRoadFamily(blockedId) === roadFamily &&
+        isNodeOnSegment(blocked, roadEntry, to, true)
+      ) {
+        return blockedId;
+      }
+    }
+  }
+
+  const roadAccessNodes = ALL_EDGES.filter(
+    (edge) => edge.from === fromId && edge.isLegal && getTopRoadFamily(edge.to) === roadFamily
+  ).map((edge) => BOARD_NODES[edge.to]);
+
+  for (const blockedId of blockedNodes) {
+    const blocked = BOARD_NODES[blockedId];
+    if (
+      !blocked ||
+      blockedId === toId ||
+      getTopRoadFamily(blockedId) !== roadFamily
+    ) {
+      continue;
+    }
+
+    if (roadAccessNodes.some((accessNode) => isNodeOnSegment(blocked, accessNode, to, true))) {
+      return blockedId;
+    }
+  }
+
+  return null;
+};
+
 const TURN_LABELS = {
   1: '90° Left Turn (1st Exit)',
   2: '0° Straight Ahead (2nd Exit)',
@@ -159,6 +244,13 @@ export const validateNtsaRoute = (
       violations.push(`Invalid maneuver between "${BOARD_NODES[u]?.label}" and "${BOARD_NODES[v]?.label}".`);
     } else if (!edge.isLegal && edge.violationReason) {
       violations.push(edge.violationReason);
+    }
+
+    const crossedBlockedNode = edgeCrossesBlockedNode(u, v, blockedNodes);
+    if (crossedBlockedNode) {
+      violations.push(
+        `Closed Lane Violation (Rule 2): Your route crossed the closed node "${BOARD_NODES[crossedBlockedNode]?.label}" between waypoints.`
+      );
     }
   }
 
@@ -398,7 +490,12 @@ export const findShortestValidNtsaRoute = (
     const outgoing = ALL_EDGES.filter((e) => e.from === lastNodeId && e.isLegal);
     for (const edge of outgoing) {
       const nextId = edge.to;
-      if (blockedNodes.includes(nextId)) continue;
+      if (
+        blockedNodes.includes(nextId) ||
+        edgeCrossesBlockedNode(lastNodeId, nextId, blockedNodes)
+      ) {
+        continue;
+      }
 
       const u = BOARD_NODES[lastNodeId];
       const v = BOARD_NODES[nextId];

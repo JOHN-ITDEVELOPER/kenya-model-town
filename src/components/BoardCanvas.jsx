@@ -1,6 +1,39 @@
 import React, { useRef, useState, useCallback, useEffect } from 'react';
 import { NODES, BOARD_NODES, RA_CX, RA_CY, RING_RADII, polarToCartesian } from '../data/boardGraph';
 
+const buildSmoothSegmentPath = (u, v) => {
+  if (u.zone === 'roundabout' && v.zone === 'roundabout' && u.ring === v.ring) {
+    const r = RING_RADII[u.ring];
+    return `M ${u.x} ${u.y} A ${r} ${r} 0 0 1 ${v.x} ${v.y}`;
+  }
+
+  const dx = v.x - u.x;
+  const dy = v.y - u.y;
+  if (Math.abs(dx) < 2 || Math.abs(dy) < 2) {
+    return `M ${u.x} ${u.y} L ${v.x} ${v.y}`;
+  }
+
+  // Smooth S-curve for lane shifts along a straight carriageway
+  const isHorizontalLaneShift = Math.abs(dx) >= Math.abs(dy) && Math.abs(dy) <= 45;
+  if (isHorizontalLaneShift) {
+    const mx = (u.x + v.x) / 2;
+    return `M ${u.x} ${u.y} C ${mx} ${u.y}, ${mx} ${v.y}, ${v.x} ${v.y}`;
+  }
+  const isVerticalLaneShift = Math.abs(dy) > Math.abs(dx) && Math.abs(dx) <= 45;
+  if (isVerticalLaneShift) {
+    const my = (u.y + v.y) / 2;
+    return `M ${u.x} ${u.y} C ${u.x} ${my}, ${v.x} ${my}, ${v.x} ${v.y}`;
+  }
+
+  // Smooth 90-degree corner / roundabout entry-exit curve
+  const leavesHorizontally =
+    u.zone?.startsWith('major') || u.zone === 'top_road' || u.zone === 'zebra';
+  if (leavesHorizontally) {
+    return `M ${u.x} ${u.y} Q ${v.x} ${u.y} ${v.x} ${v.y}`;
+  }
+  return `M ${u.x} ${u.y} Q ${u.x} ${v.y} ${v.x} ${v.y}`;
+};
+
 const BoardStaticTerrain = React.memo(function BoardStaticTerrain() {
   return (
     <g id="board-static-terrain">
@@ -990,11 +1023,7 @@ export default function BoardCanvas({
                     const v = BOARD_NODES[officialSolutionPath[idx + 1]];
                     if (!u || !v) return null;
 
-                    let dPath = `M ${u.x} ${u.y} L ${v.x} ${v.y}`;
-                    if (u.zone === 'roundabout' && v.zone === 'roundabout' && u.ring === v.ring) {
-                      const r = RING_RADII[u.ring];
-                      dPath = `M ${u.x} ${u.y} A ${r} ${r} 0 0 1 ${v.x} ${v.y}`;
-                    }
+                    const dPath = buildSmoothSegmentPath(u, v);
 
                     return (
                       <g key={`sol-seg-${idx}-${nodeId}-${officialSolutionPath[idx + 1]}`}>
@@ -1030,11 +1059,7 @@ export default function BoardCanvas({
                     const v = BOARD_NODES[plottedPath[idx + 1]];
                     if (!u || !v) return null;
 
-                    let dPath = `M ${u.x} ${u.y} L ${v.x} ${v.y}`;
-                    if (u.zone === 'roundabout' && v.zone === 'roundabout' && u.ring === v.ring) {
-                      const r = RING_RADII[u.ring];
-                      dPath = `M ${u.x} ${u.y} A ${r} ${r} 0 0 1 ${v.x} ${v.y}`;
-                    }
+                    const dPath = buildSmoothSegmentPath(u, v);
 
                     return (
                       <g key={`seg-${idx}-${nodeId}-${plottedPath[idx + 1]}`}>

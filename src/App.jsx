@@ -44,7 +44,11 @@ import {
 } from './services/userService';
 import { NODES, BOARD_NODES, EDGES, ALL_EDGES, RA_CX, RA_CY, RING_RADII } from './data/boardGraph';
 import { CHALLENGES, NTSA_CHALLENGES } from './data/challenges';
-import { validateNtsaRoute, findShortestValidNtsaRoute } from './engine/bfsSolver';
+import {
+  validateNtsaRoute,
+  findShortestValidNtsaRoute,
+  edgeCrossesBlockedNode
+} from './engine/bfsSolver';
 import BoardCanvas from './components/BoardCanvas';
 import InstructorPanel from './components/InstructorPanel';
 import AdminChallengeBuilder from './components/AdminChallengeBuilder';
@@ -495,6 +499,19 @@ export default function App() {
 
   // Compute Official Solution Path for active challenge or custom sandbox setup
   const officialSolutionPath = useMemo(() => {
+    if (mode === 'challenges' && currentChallenge?.isCustom) {
+      const computed = findShortestValidNtsaRoute(
+        startNodeId,
+        targetNodeId,
+        blockedNodes,
+        vehicleType,
+        Boolean(currentChallenge.allowParkingShortcut),
+        currentChallenge.requiredWaypoints || []
+      );
+      if (computed && computed.length >= 2) {
+        return computed;
+      }
+    }
     if (isSavedSolutionValid) {
       return currentChallenge.solutionPath;
     }
@@ -513,6 +530,7 @@ export default function App() {
   // Generate human-readable step-by-step commentary for any solution path
   const solutionCommentarySteps = useMemo(() => {
     if (
+      !currentChallenge?.isCustom &&
       isSavedSolutionValid &&
       Array.isArray(currentChallenge.solutionSteps) &&
       currentChallenge.solutionSteps.length > 0
@@ -629,8 +647,14 @@ export default function App() {
   const validNextNodeIds = useMemo(() => {
     if (isCurrentChallengeLocked && !showAdminBuilder) return [];
     if (!lastPlottedNodeId) return [];
-    return ALL_EDGES.filter((e) => e.from === lastPlottedNodeId && e.isLegal).map((e) => e.to);
-  }, [lastPlottedNodeId, isCurrentChallengeLocked, showAdminBuilder]);
+    return ALL_EDGES.filter(
+      (edge) =>
+        edge.from === lastPlottedNodeId &&
+        edge.isLegal &&
+        !blockedNodes.includes(edge.to) &&
+        !edgeCrossesBlockedNode(edge.from, edge.to, blockedNodes)
+    ).map((edge) => edge.to);
+  }, [lastPlottedNodeId, isCurrentChallengeLocked, showAdminBuilder, blockedNodes]);
 
   // Handle clicking a node on the board
   const handleNodeClick = (nodeId) => {
