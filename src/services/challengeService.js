@@ -113,6 +113,7 @@ export const saveCustomChallenge = async (challengeData, user) => {
     hint: challengeData.hint?.trim() || '',
     solutionPath: Array.isArray(challengeData.solutionPath) ? challengeData.solutionPath : [],
     solutionSteps: Array.isArray(challengeData.solutionSteps) ? challengeData.solutionSteps : [],
+    hasCustomSolution: Boolean(challengeData.hasCustomSolution),
     isCustom: true,
     authorUid: user?.uid || 'admin',
     authorEmail: user?.email || '',

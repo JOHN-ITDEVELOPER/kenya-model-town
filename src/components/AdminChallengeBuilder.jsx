@@ -13,7 +13,9 @@ import {
   X,
   Plus,
   Compass,
-  ArrowRight
+  ArrowRight,
+  Navigation,
+  Undo2
 } from 'lucide-react';
 import { BOARD_NODES } from '../data/boardGraph';
 import { findShortestValidNtsaRoute, validateNtsaRoute } from '../engine/bfsSolver';
@@ -64,8 +66,43 @@ export default function AdminChallengeBuilder({
   useEffect(() => {
     if (!builderState.solutionPath || builderState.solutionPath.length === 0) {
       setVerificationResult(null);
+      return;
     }
-  }, [builderState.solutionPath]);
+    if (
+      builderState.hasCustomSolution &&
+      builderState.startNode &&
+      builderState.targetNode &&
+      builderState.solutionPath[0] === builderState.startNode &&
+      builderState.solutionPath[builderState.solutionPath.length - 1] === builderState.targetNode
+    ) {
+      const check = validateNtsaRoute(
+        builderState.solutionPath,
+        builderState.targetNode,
+        builderState.blockedNodes || [],
+        builderState.vehicleType || 'saloon',
+        Boolean(builderState.allowParkingShortcut),
+        builderState.requiredWaypoints || []
+      );
+      setVerificationResult({
+        isValid: check.isValid,
+        path: builderState.solutionPath,
+        steps: buildSolutionSteps(builderState.solutionPath),
+        isCustomDrawn: true,
+        message: check.isValid
+          ? `Admin Drawn Solution Verified! (${builderState.solutionPath.length} nodes)`
+          : `Admin Drawn Path Warning: ${check.violations?.[0] || 'Check lane or Rule 3 setting.'}`
+      });
+    }
+  }, [
+    builderState.solutionPath,
+    builderState.hasCustomSolution,
+    builderState.startNode,
+    builderState.targetNode,
+    builderState.blockedNodes,
+    builderState.vehicleType,
+    builderState.allowParkingShortcut,
+    builderState.requiredWaypoints
+  ]);
 
   // Run solver to verify the challenge is legally solvable
   const handleVerifyRoute = useCallback(() => {
@@ -91,13 +128,15 @@ export default function AdminChallengeBuilder({
         isValid: true,
         path,
         steps,
-        message: `Verified! Legal route found in ${path.length} steps.`
+        isCustomDrawn: false,
+        message: `Auto-computed BFS route in ${path.length} steps.`
       });
 
       setBuilderState((prev) => ({
         ...prev,
         solutionPath: path,
-        solutionSteps: steps
+        solutionSteps: steps,
+        hasCustomSolution: false
       }));
     } else {
       setVerificationResult({
@@ -123,37 +162,55 @@ export default function AdminChallengeBuilder({
       return;
     }
 
-    // Revalidate saved solution against current configuration or compute fresh
     let path = builderState.solutionPath;
     let steps = builderState.solutionSteps;
-    const isCachedPathStillValid =
-      Array.isArray(path) &&
-      path.length >= 2 &&
-      path[0] === builderState.startNode &&
-      path[path.length - 1] === builderState.targetNode &&
-      validateNtsaRoute(
-        path,
-        builderState.targetNode,
-        builderState.blockedNodes || [],
-        builderState.vehicleType || 'saloon',
-        Boolean(builderState.allowParkingShortcut),
-        builderState.requiredWaypoints || []
-      ).isValid;
+    let hasCustomSolution = Boolean(builderState.hasCustomSolution);
 
-    if (!isCachedPathStillValid) {
-      path = findShortestValidNtsaRoute(
-        builderState.startNode,
-        builderState.targetNode,
-        builderState.blockedNodes,
-        builderState.vehicleType,
-        builderState.allowParkingShortcut,
-        builderState.requiredWaypoints || []
-      );
-      if (!path) {
-        setErrorMessage('Cannot publish challenge: No legal NTSA route found. Please adjust roadblocks.');
+    if (hasCustomSolution) {
+      if (
+        !Array.isArray(path) ||
+        path.length < 2 ||
+        path[0] !== builderState.startNode ||
+        path[path.length - 1] !== builderState.targetNode
+      ) {
+        setErrorMessage(
+          'Your drawn solution path must start at the Start Node and reach the Target Node (or click Clear Drawn Path to use auto-compute).'
+        );
         return;
       }
-      steps = buildSolutionSteps(path);
+      steps = Array.isArray(steps) && steps.length === path.length ? steps : buildSolutionSteps(path);
+    } else {
+      const isCachedPathStillValid =
+        Array.isArray(path) &&
+        path.length >= 2 &&
+        path[0] === builderState.startNode &&
+        path[path.length - 1] === builderState.targetNode &&
+        validateNtsaRoute(
+          path,
+          builderState.targetNode,
+          builderState.blockedNodes || [],
+          builderState.vehicleType || 'saloon',
+          Boolean(builderState.allowParkingShortcut),
+          builderState.requiredWaypoints || []
+        ).isValid;
+
+      if (!isCachedPathStillValid) {
+        path = findShortestValidNtsaRoute(
+          builderState.startNode,
+          builderState.targetNode,
+          builderState.blockedNodes,
+          builderState.vehicleType,
+          builderState.allowParkingShortcut,
+          builderState.requiredWaypoints || []
+        );
+        if (!path) {
+          setErrorMessage(
+            'Cannot publish challenge: No auto BFS route found. Use "Draw Solution Path" to draw the correct path manually, or adjust roadblocks.'
+          );
+          return;
+        }
+        steps = buildSolutionSteps(path);
+      }
     }
 
     setSaving(true);
@@ -161,7 +218,8 @@ export default function AdminChallengeBuilder({
       const challengeToSave = {
         ...builderState,
         solutionPath: path,
-        solutionSteps: steps
+        solutionSteps: steps,
+        hasCustomSolution
       };
       const saved = await saveCustomChallenge(challengeToSave, user);
       setSaving(false);
@@ -196,7 +254,8 @@ export default function AdminChallengeBuilder({
       allowParkingShortcut: false,
       requiredWaypoints: [],
       solutionPath: [],
-      solutionSteps: []
+      solutionSteps: [],
+      hasCustomSolution: false
     });
     setVerificationResult(null);
     setErrorMessage('');
@@ -363,7 +422,107 @@ export default function AdminChallengeBuilder({
                     </div>
                   </div>
                 </button>
+
+                {/* Tool 5: Draw Shortest Instructor Solution Path */}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setBuilderTool('solution');
+                    if (
+                      (!builderState.solutionPath || builderState.solutionPath.length === 0) &&
+                      builderState.startNode
+                    ) {
+                      setBuilderState((prev) => ({
+                        ...prev,
+                        solutionPath: [prev.startNode],
+                        solutionSteps: buildSolutionSteps([prev.startNode]),
+                        hasCustomSolution: false
+                      }));
+                    }
+                  }}
+                  className={`col-span-2 p-2.5 rounded-lg text-left border transition flex items-center justify-between gap-2 text-xs font-bold ${
+                    builderTool === 'solution'
+                      ? 'bg-amber-500/25 border-amber-400 text-amber-200 ring-1 ring-amber-400/50'
+                      : 'bg-slate-900 border-slate-800 hover:bg-slate-800 text-slate-300'
+                  }`}
+                >
+                  <div className="flex items-center gap-2">
+                    <Navigation className="w-4 h-4 text-amber-400 shrink-0" />
+                    <div>
+                      <div>Draw Shortest Solution Path (Instructor)</div>
+                      <div className="text-[10px] font-normal text-slate-400">
+                        {builderState.solutionPath?.length > 1
+                          ? `${builderState.solutionPath.length} nodes drawn${
+                              builderState.solutionPath[builderState.solutionPath.length - 1] ===
+                              builderState.targetNode
+                                ? ' • Reached Target'
+                                : ' • Click green nodes to continue'
+                            }`
+                          : 'Click here, then click green nodes from Start to Target'}
+                      </div>
+                    </div>
+                  </div>
+                  {builderState.hasCustomSolution && (
+                    <span className="text-[10px] px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-400/40 shrink-0">
+                      Custom
+                    </span>
+                  )}
+                </button>
               </div>
+
+              {/* Controls while drawing solution path */}
+              {builderTool === 'solution' && (
+                <div className="p-2.5 rounded-lg bg-slate-900 border border-amber-500/40 flex flex-col gap-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[11px] font-bold text-amber-300">
+                      Click green circles on the board to draw the shortest path
+                    </span>
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      <button
+                        type="button"
+                        disabled={!builderState.solutionPath || builderState.solutionPath.length <= 1}
+                        onClick={() => {
+                          setBuilderState((prev) => {
+                            const next = (prev.solutionPath || []).slice(0, -1);
+                            return {
+                              ...prev,
+                              solutionPath: next,
+                              solutionSteps: buildSolutionSteps(next),
+                              hasCustomSolution: next.length >= 2
+                            };
+                          });
+                        }}
+                        className="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-[11px] font-bold flex items-center gap-1 disabled:opacity-40"
+                      >
+                        <Undo2 className="w-3 h-3" />
+                        Undo
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const startArr = builderState.startNode ? [builderState.startNode] : [];
+                          setBuilderState((prev) => ({
+                            ...prev,
+                            solutionPath: startArr,
+                            solutionSteps: buildSolutionSteps(startArr),
+                            hasCustomSolution: false
+                          }));
+                          setVerificationResult(null);
+                        }}
+                        className="px-2 py-1 rounded bg-rose-950/70 hover:bg-rose-900/70 text-rose-300 border border-rose-700/50 text-[11px] font-bold flex items-center gap-1"
+                      >
+                        <RotateCcw className="w-3 h-3" />
+                        Reset
+                      </button>
+                    </div>
+                  </div>
+                  {builderState.solutionPath?.length > 0 && (
+                    <div className="text-[10px] text-slate-400 truncate">
+                      Path ({builderState.solutionPath.length}): {builderState.solutionPath.join(' → ')}
+                    </div>
+                  )}
+                </div>
+              )}
 
               {/* Obstacle Car Picker Options */}
               {builderTool === 'obstacle' && (
@@ -478,7 +637,8 @@ export default function AdminChallengeBuilder({
                               ...prev,
                               blockedNodes: prev.blockedNodes.filter((id) => id !== bid),
                               solutionPath: [],
-                              solutionSteps: []
+                              solutionSteps: [],
+                              hasCustomSolution: false
                             }));
                           }}
                           className="hover:text-white"
@@ -679,7 +839,8 @@ export default function AdminChallengeBuilder({
                         ...prev,
                         vehicleType: e.target.value,
                         solutionPath: [],
-                        solutionSteps: []
+                        solutionSteps: [],
+                        hasCustomSolution: false
                       }))
                     }
                     className="bg-slate-900 border border-slate-700 rounded px-2 py-1 text-xs text-white"
@@ -698,7 +859,8 @@ export default function AdminChallengeBuilder({
                         ...prev,
                         allowParkingShortcut: e.target.checked,
                         solutionPath: [],
-                        solutionSteps: []
+                        solutionSteps: [],
+                        hasCustomSolution: false
                       }))
                     }
                     className="rounded border-slate-700 text-emerald-600 focus:ring-0"
@@ -709,19 +871,42 @@ export default function AdminChallengeBuilder({
 
               {/* BFS Solver Verification Box */}
               <div className="mt-1 p-3 rounded-xl bg-slate-900 border border-slate-800 flex flex-col gap-2">
-                <div className="flex items-center justify-between">
+                <div className="flex items-center justify-between flex-wrap gap-2">
                   <div className="flex items-center gap-2 text-xs font-bold text-slate-200">
                     <Sparkles className="w-4 h-4 text-amber-400" />
-                    NTSA Rule Feasibility Verification
+                    Instructor Solution Path ({builderState.hasCustomSolution ? 'Admin Drawn' : 'Auto BFS'})
                   </div>
-                  <button
-                    type="button"
-                    onClick={handleVerifyRoute}
-                    className="px-3 py-1 rounded bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-400/30 text-xs font-bold transition flex items-center gap-1"
-                  >
-                    <Sparkles className="w-3.5 h-3.5" />
-                    Verify with BFS Solver
-                  </button>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setBuilderTool('solution');
+                        if (
+                          (!builderState.solutionPath || builderState.solutionPath.length === 0) &&
+                          builderState.startNode
+                        ) {
+                          setBuilderState((prev) => ({
+                            ...prev,
+                            solutionPath: [prev.startNode],
+                            solutionSteps: buildSolutionSteps([prev.startNode]),
+                            hasCustomSolution: false
+                          }));
+                        }
+                      }}
+                      className="px-3 py-1 rounded bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-400/30 text-xs font-bold transition flex items-center gap-1"
+                    >
+                      <Navigation className="w-3.5 h-3.5" />
+                      Draw Path Manually
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleVerifyRoute}
+                      className="px-3 py-1 rounded bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-400/30 text-xs font-bold transition flex items-center gap-1"
+                    >
+                      <Sparkles className="w-3.5 h-3.5" />
+                      Auto-Compute (BFS)
+                    </button>
+                  </div>
                 </div>
 
                 {verificationResult && (

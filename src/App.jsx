@@ -420,7 +420,8 @@ export default function App() {
     allowParkingShortcut: false,
     requiredWaypoints: [],
     solutionPath: [],
-    solutionSteps: []
+    solutionSteps: [],
+    hasCustomSolution: false
   });
 
   // Board State
@@ -499,18 +500,15 @@ export default function App() {
 
   // Compute Official Solution Path for active challenge or custom sandbox setup
   const officialSolutionPath = useMemo(() => {
-    if (mode === 'challenges' && currentChallenge?.isCustom) {
-      const computed = findShortestValidNtsaRoute(
-        startNodeId,
-        targetNodeId,
-        blockedNodes,
-        vehicleType,
-        Boolean(currentChallenge.allowParkingShortcut),
-        currentChallenge.requiredWaypoints || []
-      );
-      if (computed && computed.length >= 2) {
-        return computed;
-      }
+    if (
+      mode === 'challenges' &&
+      currentChallenge?.hasCustomSolution &&
+      Array.isArray(currentChallenge?.solutionPath) &&
+      currentChallenge.solutionPath.length >= 2 &&
+      currentChallenge.solutionPath[0] === startNodeId &&
+      currentChallenge.solutionPath[currentChallenge.solutionPath.length - 1] === targetNodeId
+    ) {
+      return currentChallenge.solutionPath;
     }
     if (isSavedSolutionValid) {
       return currentChallenge.solutionPath;
@@ -530,9 +528,8 @@ export default function App() {
   // Generate human-readable step-by-step commentary for any solution path
   const solutionCommentarySteps = useMemo(() => {
     if (
-      !currentChallenge?.isCustom &&
-      isSavedSolutionValid &&
-      Array.isArray(currentChallenge.solutionSteps) &&
+      (isSavedSolutionValid || currentChallenge?.hasCustomSolution) &&
+      Array.isArray(currentChallenge?.solutionSteps) &&
       currentChallenge.solutionSteps.length > 0
     ) {
       return currentChallenge.solutionSteps;
@@ -642,19 +639,37 @@ export default function App() {
     });
   }, [plottedPath, isDriving, getInitialNodeAngle]);
 
-  // Available next nodes from the end of `plottedPath`
-  const lastPlottedNodeId = plottedPath[plottedPath.length - 1];
+  // Active board path and valid next moves (supports both play mode and Admin Draw Solution mode)
+  const adminSolutionPath = useMemo(() => {
+    if (!showAdminBuilder || builderTool !== 'solution') return [];
+    if (Array.isArray(builderState.solutionPath) && builderState.solutionPath.length > 0) {
+      return builderState.solutionPath;
+    }
+    return builderState.startNode ? [builderState.startNode] : [];
+  }, [showAdminBuilder, builderTool, builderState.solutionPath, builderState.startNode]);
+
+  const activeBoardPath = showAdminBuilder ? adminSolutionPath : plottedPath;
+  const lastPlottedNodeId = activeBoardPath[activeBoardPath.length - 1];
   const validNextNodeIds = useMemo(() => {
     if (isCurrentChallengeLocked && !showAdminBuilder) return [];
+    if (showAdminBuilder && builderTool !== 'solution') return [];
     if (!lastPlottedNodeId) return [];
+    const activeBlocked = showAdminBuilder ? builderState.blockedNodes || [] : blockedNodes;
     return ALL_EDGES.filter(
       (edge) =>
         edge.from === lastPlottedNodeId &&
         edge.isLegal &&
-        !blockedNodes.includes(edge.to) &&
-        !edgeCrossesBlockedNode(edge.from, edge.to, blockedNodes)
+        !activeBlocked.includes(edge.to) &&
+        !edgeCrossesBlockedNode(edge.from, edge.to, activeBlocked)
     ).map((edge) => edge.to);
-  }, [lastPlottedNodeId, isCurrentChallengeLocked, showAdminBuilder, blockedNodes]);
+  }, [
+    lastPlottedNodeId,
+    isCurrentChallengeLocked,
+    showAdminBuilder,
+    builderTool,
+    builderState.blockedNodes,
+    blockedNodes
+  ]);
 
   // Handle clicking a node on the board
   const handleNodeClick = (nodeId) => {
@@ -668,11 +683,33 @@ export default function App() {
     // If Admin Builder mode is active, handle builder placement tools
     if (showAdminBuilder) {
       if (builderTool === 'start') {
-        setBuilderState((prev) => ({ ...prev, startNode: nodeId, solutionPath: [], solutionSteps: [] }));
+        setBuilderState((prev) => ({
+          ...prev,
+          startNode: nodeId,
+          solutionPath: [],
+          solutionSteps: [],
+          hasCustomSolution: false
+        }));
         setPlottedPath([nodeId]);
+        const n = BOARD_NODES[nodeId];
+        if (n) {
+          setCarPose({
+            x: n.x,
+            y: n.y,
+            angle: getInitialNodeAngle(nodeId),
+            turn: 'none',
+            isReverse: false
+          });
+        }
         playClick(720);
       } else if (builderTool === 'target') {
-        setBuilderState((prev) => ({ ...prev, targetNode: nodeId, solutionPath: [], solutionSteps: [] }));
+        setBuilderState((prev) => ({
+          ...prev,
+          targetNode: nodeId,
+          solutionPath: [],
+          solutionSteps: [],
+          hasCustomSolution: false
+        }));
         playClick(840);
       } else if (builderTool === 'barrier') {
         setBuilderState((prev) => ({
@@ -681,7 +718,8 @@ export default function App() {
             ? prev.blockedNodes.filter((id) => id !== nodeId)
             : [...prev.blockedNodes, nodeId],
           solutionPath: [],
-          solutionSteps: []
+          solutionSteps: [],
+          hasCustomSolution: false
         }));
         playClick(500);
       } else if (builderTool === 'obstacle') {
@@ -702,6 +740,74 @@ export default function App() {
             ]
           }));
           playClick(600);
+        }
+      } else if (builderTool === 'solution') {
+        const currPath =
+          Array.isArray(builderState.solutionPath) && builderState.solutionPath.length > 0
+            ? builderState.solutionPath
+            : builderState.startNode
+            ? [builderState.startNode]
+            : [];
+        if (currPath.length === 0) return;
+
+        const tailId = currPath[currPath.length - 1];
+        const currNode = BOARD_NODES[tailId];
+        const clickedNode = BOARD_NODES[nodeId];
+
+        if (
+          currNode &&
+          clickedNode &&
+          currNode.zone === 'roundabout' &&
+          clickedNode.zone === 'roundabout' &&
+          currNode.ring !== clickedNode.ring
+        ) {
+          playVerdictSound(false);
+          return;
+        }
+
+        const buildSteps = (p) =>
+          p.map((nid, idx) => {
+            const nd = BOARD_NODES[nid];
+            if (idx === 0) return `Start on ${nd?.road || 'road'} (${nd?.label || nid}).`;
+            if (idx === p.length - 1) return `Arrive and safely park at target: ${nd?.label || nid}.`;
+            return `Proceed through ${nd?.label || nid} (${nd?.road || 'lane'}).`;
+          });
+
+        // Clicking second-to-last node undoes last step
+        if (currPath.length >= 2 && currPath[currPath.length - 2] === nodeId) {
+          const nextPath = currPath.slice(0, -1);
+          setBuilderState((prev) => ({
+            ...prev,
+            solutionPath: nextPath,
+            solutionSteps: buildSteps(nextPath),
+            hasCustomSolution: nextPath.length >= 2
+          }));
+          if (clickedNode) {
+            setCarPose((prev) => ({ ...prev, x: clickedNode.x, y: clickedNode.y }));
+          }
+          playClick(440);
+          return;
+        }
+
+        if (validNextNodeIds.includes(nodeId)) {
+          const nextPath = [...currPath, nodeId];
+          setBuilderState((prev) => ({
+            ...prev,
+            solutionPath: nextPath,
+            solutionSteps: buildSteps(nextPath),
+            hasCustomSolution: true
+          }));
+          if (clickedNode && currNode) {
+            const angle = (Math.atan2(clickedNode.y - currNode.y, clickedNode.x - currNode.x) * 180) / Math.PI + 90;
+            setCarPose({
+              x: clickedNode.x,
+              y: clickedNode.y,
+              angle,
+              turn: 'none',
+              isReverse: false
+            });
+          }
+          playClick(660);
         }
       }
       return;
@@ -929,7 +1035,7 @@ export default function App() {
             mode === 'challenges' ? Boolean(currentChallenge.allowParkingShortcut) : false;
           const reqWaypoints =
             mode === 'challenges' ? currentChallenge.requiredWaypoints || [] : [];
-          const result = validateNtsaRoute(
+          const rawResult = validateNtsaRoute(
             pathIds,
             targetNodeId,
             blockedNodes,
@@ -937,6 +1043,23 @@ export default function App() {
             allowShortcut,
             reqWaypoints
           );
+          const matchesAdminSolution =
+            mode === 'challenges' &&
+            Boolean(currentChallenge?.hasCustomSolution) &&
+            Array.isArray(currentChallenge?.solutionPath) &&
+            currentChallenge.solutionPath.length === pathIds.length &&
+            currentChallenge.solutionPath.every((nid, idx) => nid === pathIds[idx]);
+          const result =
+            !rawResult.isValid && matchesAdminSolution
+              ? {
+                  isValid: true,
+                  score: 100,
+                  violations: [],
+                  passedRules: [
+                    'Followed the exact instructor-verified solution route for this challenge.'
+                  ]
+                }
+              : rawResult;
           setVerdict(result);
           playVerdictSound(result.isValid);
           if (mode === 'challenges' && user && !isInstructorDemo) {
@@ -1429,11 +1552,23 @@ export default function App() {
               mode={mode}
               setCarColor={setCarColor}
               playClick={playClick}
-              showSolutionGuide={isCurrentChallengeLocked ? false : showSolutionGuide}
+              showSolutionGuide={
+                showAdminBuilder
+                  ? (builderState.solutionPath?.length || 0) > 1
+                  : isCurrentChallengeLocked
+                  ? false
+                  : showSolutionGuide
+              }
               activeDemoStepIdx={activeDemoStepIdx}
               solutionCommentarySteps={isCurrentChallengeLocked ? [] : solutionCommentarySteps}
-              officialSolutionPath={isCurrentChallengeLocked ? [] : officialSolutionPath}
-              plottedPath={plottedPath}
+              officialSolutionPath={
+                showAdminBuilder
+                  ? builderState.solutionPath || []
+                  : isCurrentChallengeLocked
+                  ? []
+                  : officialSolutionPath
+              }
+              plottedPath={showAdminBuilder ? activeBoardPath : plottedPath}
               startNodeId={showAdminBuilder ? builderState.startNode : startNodeId}
               targetNodeId={showAdminBuilder ? builderState.targetNode : targetNodeId}
               blockedNodes={showAdminBuilder ? builderState.blockedNodes : blockedNodes}
