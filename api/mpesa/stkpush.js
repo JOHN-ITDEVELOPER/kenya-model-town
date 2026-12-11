@@ -45,8 +45,8 @@ export default async function handler(req, res) {
     let amount = 0;
     let resolvedChallengeId = null;
     let challengeTitle = null;
-    let accountReference = 'NTSA-MTB';
-    let transactionDesc = 'NTSA MTB Access';
+    let accountReference = 'KMTB';
+    let transactionDesc = 'Kenya MTB Access';
 
     const userSnap = await adminDb.getDoc('users', decodedUser.uid);
     const userData = userSnap.exists ? userSnap.data : null;
@@ -63,7 +63,7 @@ export default async function handler(req, res) {
         ? Number(settingsSnap.data?.passPriceKes)
         : 300;
       amount = Math.round(configuredPrice > 0 ? configuredPrice : 300);
-      accountReference = 'NTSA-90D';
+      accountReference = 'KMTB-90D';
       transactionDesc = '90-Day Full MTB Pass';
     } else {
       if (!challengeId || typeof challengeId !== 'string') {
@@ -87,7 +87,7 @@ export default async function handler(req, res) {
       }
       resolvedChallengeId = challengeId;
       challengeTitle = chData?.title || 'Custom Challenge';
-      accountReference = `NTSA-${challengeId.slice(0, 6).toUpperCase()}`;
+      accountReference = `KMTB-${challengeId.slice(0, 7).toUpperCase()}`;
       transactionDesc = `Unlock ${challengeTitle}`.slice(0, 32);
     }
 

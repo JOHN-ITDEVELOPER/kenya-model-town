@@ -1,5 +1,15 @@
 import crypto from 'crypto';
 
+const cachedDarajaTokens = new Map();
+
+function getTokenCacheKey(cfg) {
+  return `${cfg.env}:${cfg.consumerKey}`;
+}
+
+export function invalidateDarajaAccessToken(cfg) {
+  cachedDarajaTokens.delete(getTokenCacheKey(cfg));
+}
+
 export function getDarajaConfig() {
   const env =
     (process.env.DARAJA_ENV || process.env.MPESA_ENV || 'sandbox').toLowerCase() ===
@@ -143,7 +153,14 @@ export function resolveCallbackUrl(req, cfg, nonce) {
   return url.toString();
 }
 
-export async function getDarajaAccessToken(cfg) {
+export async function getDarajaAccessToken(cfg, forceRefresh = false) {
+  const cacheKey = getTokenCacheKey(cfg);
+  const nowMs = Date.now();
+  const cached = cachedDarajaTokens.get(cacheKey);
+  if (!forceRefresh && cached && cached.expiresAtMs > nowMs) {
+    return cached.token;
+  }
+
   const credentials = Buffer.from(
     `${cfg.consumerKey}:${cfg.consumerSecret}`
   ).toString('base64');
@@ -153,7 +170,8 @@ export async function getDarajaAccessToken(cfg) {
     {
       method: 'GET',
       headers: {
-        Authorization: `Basic ${credentials}`
+        Authorization: `Basic ${credentials}`,
+        Accept: 'application/json'
       }
     }
   );
@@ -167,12 +185,20 @@ export async function getDarajaAccessToken(cfg) {
   }
 
   if (!response.ok || !data.access_token) {
-    throw new Error(
+    const err = new Error(
       data.errorMessage ||
         data.error_description ||
         `Failed to obtain Daraja OAuth token (HTTP ${response.status}).`
     );
+    err.statusCode = response.status >= 400 ? response.status : 502;
+    throw err;
   }
+
+  const expiresInSec = Math.max(120, Number(data.expires_in) || 3599);
+  cachedDarajaTokens.set(cacheKey, {
+    token: data.access_token,
+    expiresAtMs: nowMs + Math.max(60, expiresInSec - 120) * 1000
+  });
 
   return data.access_token;
 }
@@ -206,18 +232,26 @@ export async function initiateStkPush({
     PartyB: cfg.partyB,
     PhoneNumber: phoneNumber,
     CallBackURL: callbackUrl,
-    AccountReference: String(accountReference || 'NTSA-MTB').slice(0, 12),
-    TransactionDesc: String(transactionDesc || 'NTSA MTB Access').slice(0, 32)
+    AccountReference: String(accountReference || 'KMTB').slice(0, 12),
+    TransactionDesc: String(transactionDesc || 'Kenya MTB Access').slice(0, 32)
   };
 
-  const response = await fetch(`${cfg.baseUrl}/mpesa/stkpush/v1/processrequest`, {
-    method: 'POST',
-    headers: {
-      Authorization: `Bearer ${accessToken}`,
-      'Content-Type': 'application/json'
-    },
-    body: JSON.stringify(payload)
-  });
+  const sendStk = async (token) =>
+    fetch(`${cfg.baseUrl}/mpesa/stkpush/v1/processrequest`, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${token}`,
+        'Content-Type': 'application/json',
+        Accept: 'application/json'
+      },
+      body: JSON.stringify(payload)
+    });
+
+  let response = await sendStk(accessToken);
+  if (response.status === 401) {
+    invalidateDarajaAccessToken(cfg);
+    response = await sendStk(await getDarajaAccessToken(cfg, true));
+  }
 
   const text = await response.text();
   let data = {};
@@ -247,19 +281,27 @@ export async function queryStkPushStatus({ cfg, checkoutRequestId }) {
   const timestamp = getDarajaTimestamp();
   const password = generateDarajaPassword(cfg.shortCode, cfg.passkey, timestamp);
 
-  const response = await fetch(`${cfg.baseUrl}/mpesa/stkpushquery/v1/query`, {
-    method: 'POST',
-    headers: {
-      Authorization: `Bearer ${accessToken}`,
-      'Content-Type': 'application/json'
-    },
-    body: JSON.stringify({
-      BusinessShortCode: cfg.shortCode,
-      Password: password,
-      Timestamp: timestamp,
-      CheckoutRequestID: checkoutRequestId
-    })
-  });
+  const sendQuery = async (token) =>
+    fetch(`${cfg.baseUrl}/mpesa/stkpushquery/v1/query`, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${token}`,
+        'Content-Type': 'application/json',
+        Accept: 'application/json'
+      },
+      body: JSON.stringify({
+        BusinessShortCode: cfg.shortCode,
+        Password: password,
+        Timestamp: timestamp,
+        CheckoutRequestID: checkoutRequestId
+      })
+    });
+
+  let response = await sendQuery(accessToken);
+  if (response.status === 401) {
+    invalidateDarajaAccessToken(cfg);
+    response = await sendQuery(await getDarajaAccessToken(cfg, true));
+  }
 
   const text = await response.text();
   let data = {};

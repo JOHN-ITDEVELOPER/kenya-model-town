@@ -118,7 +118,7 @@ export default function ChallengeUnlockModal({
     }
   }, [checkoutRequestId, checkingStatus, applyPaymentUpdate]);
 
-  // Automatic Daraja STK Query fallback every 5s after an 8s initial grace delay
+  // Automatic Daraja STK Query fallback every 9s after an 8s initial grace delay
   useEffect(() => {
     if (phase !== 'pending' || !checkoutRequestId) return undefined;
 
@@ -129,12 +129,12 @@ export default function ChallengeUnlockModal({
       handleManualQuery();
       pollId = setInterval(() => {
         attempts += 1;
-        if (attempts >= 12) {
+        if (attempts >= 10) {
           clearInterval(pollId);
           return;
         }
         handleManualQuery();
-      }, 5000);
+      }, 9000);
     }, 8000);
 
     return () => {
