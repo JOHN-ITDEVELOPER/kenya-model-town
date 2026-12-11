@@ -8,7 +8,7 @@ import {
   assertDarajaConfigured,
   queryStkPushStatus
 } from '../_lib/daraja.js';
-import { fulfillPaymentTransaction } from '../_lib/fulfillPayment.js';
+import { fulfillPaymentTransaction, toMillisSafe } from '../_lib/fulfillPayment.js';
 import { deliverPaymentStatusEmail } from '../_lib/email.js';
 
 const ADMIN_EMAIL = (
@@ -51,7 +51,15 @@ export default async function handler(req, res) {
     const mayStillBeProcessing =
       payment.status === 'FAILED' && Number(payment.resultCode) === 4999;
     if (payment.status !== 'PENDING' && !mayStillBeProcessing) {
-      await deliverPaymentStatusEmail(adminDb, checkoutRequestId, payment);
+      const completedAgeMs = Date.now() - toMillisSafe(payment.completedAt || payment.updatedAt);
+      const waitingForCallbackReceipt =
+        payment.status === 'COMPLETED' &&
+        !payment.mpesaReceiptNumber &&
+        payment.emailNotificationStatus === 'AWAITING_RECEIPT' &&
+        completedAgeMs < 25000;
+      if (!waitingForCallbackReceipt) {
+        await deliverPaymentStatusEmail(adminDb, checkoutRequestId, payment);
+      }
       return res.status(200).json({
         status: payment.status,
         fulfilled: Boolean(payment.fulfilled),

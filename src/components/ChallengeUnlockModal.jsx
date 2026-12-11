@@ -118,7 +118,7 @@ export default function ChallengeUnlockModal({
     }
   }, [checkoutRequestId, checkingStatus, applyPaymentUpdate]);
 
-  // Automatic Daraja STK Query fallback every 9s after an 8s initial grace delay
+  // Automatic Daraja STK Query fallback every 9s after a 14s grace delay (gives callback time to deliver receipt first)
   useEffect(() => {
     if (phase !== 'pending' || !checkoutRequestId) return undefined;
 
@@ -135,7 +135,7 @@ export default function ChallengeUnlockModal({
         }
         handleManualQuery();
       }, 9000);
-    }, 8000);
+    }, 14000);
 
     return () => {
       clearTimeout(startTimeout);

@@ -43,16 +43,78 @@ export async function fulfillPaymentTransaction(
     const mayStillBeProcessing =
       payment.status === 'FAILED' && Number(payment.resultCode) === 4999;
 
-    // Prevent duplicate granting if callback + polling race
+    // Prevent duplicate granting if callback + polling race, while backfilling M-Pesa receipt if callback arrives after query
     if (
       (payment.status === 'COMPLETED' && payment.fulfilled === true) ||
       ((payment.status === 'FAILED' || payment.status === 'CANCELLED') &&
         !mayStillBeProcessing)
     ) {
+      if (payment.status === 'COMPLETED' && payment.fulfilled === true) {
+        const nextReceipt = mpesaReceiptNumber || payment.mpesaReceiptNumber || null;
+        const nextTxDate = transactionDate || payment.transactionDate || null;
+        const nextPaidAmount = paidAmount ?? payment.paidAmount ?? payment.amount;
+        const needsMetadataBackfill =
+          (nextReceipt && !payment.mpesaReceiptNumber) ||
+          (nextTxDate && !payment.transactionDate);
+
+        if (needsMetadataBackfill) {
+          const backfillFields = {
+            mpesaReceiptNumber: nextReceipt,
+            transactionDate: nextTxDate,
+            paidAmount: nextPaidAmount,
+            updatedAt: fsTimestamp(new Date())
+          };
+          try {
+            await adminDb.commitWrites([
+              {
+                update: {
+                  name: adminDb.docName('payments', checkoutRequestId),
+                  fields: toFirestoreFields(backfillFields)
+                },
+                updateMask: { fieldPaths: Object.keys(backfillFields) },
+                currentDocument: paymentSnap.updateTime
+                  ? { updateTime: paymentSnap.updateTime }
+                  : { exists: true }
+              }
+            ]);
+          } catch (err) {
+            if (err?.isConflict && attempt < 2) {
+              continue;
+            }
+            throw err;
+          }
+          const updatedPayment = { ...payment, ...backfillFields };
+          await deliverPaymentStatusEmail(adminDb, checkoutRequestId, updatedPayment);
+          return {
+            found: true,
+            alreadyFulfilled: true,
+            status: 'COMPLETED',
+            mpesaReceiptNumber: updatedPayment.mpesaReceiptNumber,
+            payment: updatedPayment
+          };
+        }
+
+        const completedAgeMs = Date.now() - toMillisSafe(payment.completedAt || payment.updatedAt);
+        const waitingForCallbackReceipt =
+          !payment.mpesaReceiptNumber &&
+          payment.emailNotificationStatus === 'AWAITING_RECEIPT' &&
+          completedAgeMs < 25000;
+        if (!waitingForCallbackReceipt) {
+          await deliverPaymentStatusEmail(adminDb, checkoutRequestId, payment);
+        }
+        return {
+          found: true,
+          alreadyFulfilled: true,
+          status: 'COMPLETED',
+          mpesaReceiptNumber: payment.mpesaReceiptNumber || null,
+          payment
+        };
+      }
+
       await deliverPaymentStatusEmail(adminDb, checkoutRequestId, payment);
       return {
         found: true,
-        alreadyFulfilled: payment.status === 'COMPLETED',
+        alreadyFulfilled: false,
         status: payment.status,
         payment
       };
@@ -171,17 +233,18 @@ export async function fulfillPaymentTransaction(
           }
         }
 
+        const resolvedReceipt = mpesaReceiptNumber || payment.mpesaReceiptNumber || null;
         const completionFields = {
           status: 'COMPLETED',
           fulfilled: true,
           resultCode: 0,
           resultDesc: resultDesc || 'The service request is processed successfully.',
-          mpesaReceiptNumber: mpesaReceiptNumber || payment.mpesaReceiptNumber || null,
+          mpesaReceiptNumber: resolvedReceipt,
           transactionDate: transactionDate || payment.transactionDate || null,
           paidAmount: paidAmount ?? payment.amount,
           completedAt: nowTs,
           updatedAt: nowTs,
-          emailNotificationStatus: 'PENDING'
+          emailNotificationStatus: resolvedReceipt ? 'PENDING' : 'AWAITING_RECEIPT'
         };
 
         const paymentWrite = {
@@ -194,10 +257,12 @@ export async function fulfillPaymentTransaction(
         };
 
         await adminDb.commitWrites([paymentWrite, userWrite]);
-        await deliverPaymentStatusEmail(adminDb, checkoutRequestId, {
-          ...payment,
-          ...completionFields
-        });
+        if (resolvedReceipt) {
+          await deliverPaymentStatusEmail(adminDb, checkoutRequestId, {
+            ...payment,
+            ...completionFields
+          });
+        }
 
         return {
           found: true,
