@@ -11,7 +11,7 @@ service cloud.firestore {
 
     function isProfileEnabled(userId) {
       let userPath = /databases/$(database)/documents/users/$(userId);
-      return !exists(userPath) || get(userPath).data.accountDisabled != true;
+      return !exists(userPath) || get(userPath).data.get('accountDisabled', false) != true;
     }
 
     function isAccountEnabled() {
@@ -63,7 +63,7 @@ service cloud.firestore {
       allow update: if isAdmin() || (
         isSignedIn() &&
         request.auth.uid == userId &&
-        resource.data.accountDisabled != true &&
+        resource.data.get('accountDisabled', false) != true &&
         !exists(/databases/$(database)/documents/deleted_accounts/$(userId)) &&
         !request.resource.data.diff(resource.data).affectedKeys()
           .hasAny([

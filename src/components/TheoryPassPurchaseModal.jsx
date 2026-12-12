@@ -179,7 +179,7 @@ export default function TheoryPassPurchaseModal({
               className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-500 px-4 py-2.5 text-sm font-black text-slate-950 hover:bg-emerald-400 disabled:opacity-60"
             >
               <RefreshCw className={`h-4 w-4 ${checking ? 'animate-spin' : ''}`} aria-hidden="true" />
-              {checking ? 'Checking…' : 'I paid — check status'}
+              {checking ? 'Checking…' : 'I paid - check status'}
             </button>
           </div>
         ) : (
