@@ -3,6 +3,7 @@ import react from '@vitejs/plugin-react';
 import { createHash } from 'node:crypto';
 
 const DEV_API_ROUTES = {
+  '/api/theory/questions': '/api/theory/questions.js',
   '/api/mpesa/stkpush': '/api/mpesa/stkpush.js',
   '/api/mpesa/callback': '/api/mpesa/callback.js',
   '/api/mpesa/query': '/api/mpesa/query.js'
