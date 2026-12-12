@@ -24,8 +24,11 @@ import {
   grantChallengeUnlock,
   revokeChallengeUnlock,
   updatePassPrice,
+  updateTheoryPassPrice,
   hasActive90DayPass,
   getRemainingPassDays,
+  hasActiveTheoryPass,
+  getRemainingTheoryPassDays,
   toMillis,
   PASS_DURATION_DAYS
 } from '../services/userService';
@@ -62,12 +65,23 @@ export default function AdminDashboard({
   );
   const [savingPrice, setSavingPrice] = useState(false);
   const [priceSavedMsg, setPriceSavedMsg] = useState('');
+  const [theoryPassPriceInput, setTheoryPassPriceInput] = useState(
+    monetizationSettings?.theoryPassPriceKes ?? 0
+  );
+  const [savingTheoryPrice, setSavingTheoryPrice] = useState(false);
+  const [theoryPriceSavedMsg, setTheoryPriceSavedMsg] = useState('');
 
   useEffect(() => {
     if (monetizationSettings?.passPriceKes !== undefined) {
       setPassPriceInput(monetizationSettings.passPriceKes);
     }
   }, [monetizationSettings?.passPriceKes]);
+
+  useEffect(() => {
+    if (monetizationSettings?.theoryPassPriceKes !== undefined) {
+      setTheoryPassPriceInput(monetizationSettings.theoryPassPriceKes);
+    }
+  }, [monetizationSettings?.theoryPassPriceKes]);
 
   const loadUsers = useCallback(async () => {
     if (!user) return;
@@ -156,6 +170,26 @@ export default function AdminDashboard({
       setError(err.message);
     } finally {
       setSavingPrice(false);
+    }
+  };
+
+  const handleSaveTheoryPassPrice = async (e) => {
+    e.preventDefault();
+    setSavingTheoryPrice(true);
+    setTheoryPriceSavedMsg('');
+    setError('');
+    try {
+      const saved = await updateTheoryPassPrice(user, theoryPassPriceInput);
+      setTheoryPriceSavedMsg(
+        saved > 0
+          ? `Theory Practice Pass price updated to KES ${saved}`
+          : 'Theory Pass sales disabled. Set a price above zero to enable checkout.'
+      );
+      setTimeout(() => setTheoryPriceSavedMsg(''), 4000);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setSavingTheoryPrice(false);
     }
   };
 
@@ -372,6 +406,49 @@ export default function AdminDashboard({
         </div>
       )}
 
+      <form
+        onSubmit={handleSaveTheoryPassPrice}
+        className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-emerald-500/30 bg-slate-950/80 p-3"
+      >
+        <div className="flex items-center gap-2">
+          <Wallet className="h-4 w-4 shrink-0 text-emerald-400" />
+          <div>
+            <div className="text-xs font-extrabold text-emerald-300">
+              90-Day NTSA Theory Practice Pass
+            </div>
+            <div className="text-[11px] text-slate-400">
+              Unlocks the full question bank. Set KES 0 to keep sales disabled.
+            </div>
+          </div>
+        </div>
+        <div className="flex items-center gap-2">
+          <span className="text-xs font-bold text-slate-400">KES</span>
+          <input
+            type="number"
+            min="0"
+            step="10"
+            value={theoryPassPriceInput}
+            onChange={(event) => setTheoryPassPriceInput(event.target.value)}
+            aria-label="90-Day Theory Practice Pass price in Kenyan shillings"
+            className="w-24 rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-xs font-extrabold text-white focus:border-emerald-400 focus:outline-none"
+          />
+          <button
+            type="submit"
+            disabled={savingTheoryPrice}
+            className="rounded-lg bg-emerald-500 px-3 py-1.5 text-xs font-black text-slate-950 transition hover:bg-emerald-400 disabled:opacity-50"
+          >
+            {savingTheoryPrice ? 'Saving…' : 'Update Price'}
+          </button>
+        </div>
+      </form>
+
+      {theoryPriceSavedMsg && (
+        <div className="flex items-center gap-2 rounded-lg border border-emerald-700/60 bg-emerald-950/90 p-2.5 text-xs text-emerald-300">
+          <CheckCircle2 className="h-4 w-4 shrink-0" />
+          {theoryPriceSavedMsg}
+        </div>
+      )}
+
       {error && (
         <div className="p-2.5 rounded-lg bg-rose-950/90 border border-rose-700/60 text-rose-300 text-xs">
           {error}
@@ -420,6 +497,7 @@ export default function AdminDashboard({
                 <th className="py-2.5 px-3">Last Active</th>
                 <th className="py-2.5 px-3">Progress</th>
                 <th className="py-2.5 px-3">90-Day Pass</th>
+                <th className="py-2.5 px-3">Theory Pass</th>
                 <th className="py-2.5 px-3">Single Unlocks</th>
                 <th className="py-2.5 px-3 text-right">Admin Actions</th>
               </tr>
@@ -427,13 +505,13 @@ export default function AdminDashboard({
             <tbody className="divide-y divide-slate-800/70">
               {loading ? (
                 <tr>
-                  <td colSpan="6" className="py-8 text-center text-slate-500">
+                  <td colSpan="7" className="py-8 text-center text-slate-500">
                     Loading platform users...
                   </td>
                 </tr>
               ) : filteredUsers.length === 0 ? (
                 <tr>
-                  <td colSpan="6" className="py-8 text-center text-slate-500">
+                  <td colSpan="7" className="py-8 text-center text-slate-500">
                     No signed-in learners match your filter yet. Users appear here automatically when they sign in with Google.
                   </td>
                 </tr>
@@ -442,6 +520,8 @@ export default function AdminDashboard({
                   const uid = u.uid || u.id;
                   const passActive = hasActive90DayPass(u);
                   const daysLeft = getRemainingPassDays(u);
+                  const theoryPassActive = hasActiveTheoryPass(u);
+                  const theoryDaysLeft = getRemainingTheoryPassDays(u);
                   const completedCount = u.completedChallenges?.length || 0;
                   const unlockedIds = u.unlockedChallengeIds || [];
                   const isSelectedChallengeUnlocked =
@@ -498,6 +578,18 @@ export default function AdminDashboard({
                         ) : (
                           <span className="px-2 py-0.5 rounded-full bg-slate-800 text-slate-400 border border-slate-700 text-[10px] font-bold">
                             Free Tier
+                          </span>
+                        )}
+                      </td>
+
+                      <td className="py-2.5 px-3 whitespace-nowrap">
+                        {theoryPassActive ? (
+                          <span className="rounded-full border border-emerald-500/40 bg-emerald-500/20 px-2 py-0.5 text-[10px] font-extrabold text-emerald-300">
+                            Active ({theoryDaysLeft}d left)
+                          </span>
+                        ) : (
+                          <span className="rounded-full border border-slate-700 bg-slate-800 px-2 py-0.5 text-[10px] font-bold text-slate-400">
+                            Preview
                           </span>
                         )}
                       </td>

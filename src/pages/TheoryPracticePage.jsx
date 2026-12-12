@@ -8,13 +8,29 @@ import {
   ChevronRight,
   CircleHelp,
   Clock3,
+  KeyRound,
   RotateCcw,
   ShieldAlert,
   TriangleAlert
 } from 'lucide-react';
+import { onAuthStateChanged, signInWithPopup } from 'firebase/auth';
 import ThemeToggle from '../components/ThemeToggle';
 import SiteFooter from '../components/SiteFooter';
+import TheoryPassPurchaseModal from '../components/TheoryPassPurchaseModal';
 import { fetchTheoryQuestions } from '../services/theoryQuestionService';
+import {
+  auth,
+  googleProvider,
+  isFirebaseConfigured
+} from '../services/firebase';
+import { isUserAdmin } from '../services/challengeService';
+import {
+  hasActiveTheoryPass,
+  getRemainingTheoryPassDays,
+  subscribeToMonetizationSettings,
+  subscribeToUserProfile,
+  syncUserProfileOnLogin
+} from '../services/userService';
 import {
   addExamResult,
   addPracticeAttempt,
@@ -242,7 +258,19 @@ export default function TheoryPracticePage() {
   const [initialProgress] = useState(() => readTheoryProgress());
   const [progress, setProgress] = useState(initialProgress);
   const [mode, setMode] = useState(initialProgress.activeExam ? 'exam' : 'dashboard');
+  const [firebaseUser, setFirebaseUser] = useState(null);
+  const [userProfile, setUserProfile] = useState(null);
+  const [authReady, setAuthReady] = useState(false);
+  const [profileReady, setProfileReady] = useState(false);
+  const [monetizationSettings, setMonetizationSettings] = useState({
+    theoryPassPriceKes: 0,
+    theoryPassDurationDays: 90
+  });
   const [questions, setQuestions] = useState([]);
+  const [totalAvailable, setTotalAvailable] = useState(0);
+  const [hasFullAccess, setHasFullAccess] = useState(false);
+  const [purchaseModalOpen, setPurchaseModalOpen] = useState(false);
+  const [authError, setAuthError] = useState('');
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
   const [storageWarning, setStorageWarning] = useState(false);
@@ -266,11 +294,83 @@ export default function TheoryPracticePage() {
   }, [progress]);
 
   useEffect(() => {
+    if (!auth || !isFirebaseConfigured) {
+      setAuthReady(true);
+      setProfileReady(true);
+      return undefined;
+    }
+
+    return onAuthStateChanged(auth, (currentUser) => {
+      setFirebaseUser(currentUser);
+      setProfileReady(!currentUser);
+      setUserProfile(null);
+      setAuthReady(true);
+      if (currentUser) {
+        syncUserProfileOnLogin(currentUser).catch((error) => {
+          console.error('Could not sync theory practice user profile:', error);
+          setAuthError('Could not prepare your learner account. Please refresh and try again.');
+        });
+      }
+    });
+  }, []);
+
+  useEffect(() => {
+    if (!firebaseUser?.uid) return undefined;
+    return subscribeToUserProfile(
+      firebaseUser.uid,
+      (profile) => {
+        setUserProfile(profile);
+        setProfileReady(true);
+      },
+      (error) => {
+        console.error('Could not load theory pass status:', error);
+        setAuthError('Could not check your Theory Pass status. Refresh the page to try again.');
+        setProfileReady(true);
+      }
+    );
+  }, [firebaseUser?.uid]);
+
+  useEffect(() => subscribeToMonetizationSettings(setMonetizationSettings), []);
+
+  useEffect(() => {
+    if (!authReady || !profileReady) return undefined;
     let active = true;
-    fetchTheoryQuestions()
-      .then((loadedQuestions) => {
+    setLoading(true);
+    setLoadError('');
+    fetchTheoryQuestions(firebaseUser)
+      .then((result) => {
         if (active) {
-          setQuestions(loadedQuestions);
+          setQuestions(result.questions);
+          setHasFullAccess(result.hasFullAccess);
+          setTotalAvailable(result.totalAvailable);
+          if (!result.hasFullAccess) {
+            setProgress((current) => {
+              const hasPaidActiveExam = current.activeExam?.questions?.some(
+                (question) => question.isPreview !== true
+              );
+              const hasPaidSavedResult = current.lastExamResult?.results?.some(
+                (answer) => answer.question?.isPreview !== true
+              );
+              if (!hasPaidActiveExam && !hasPaidSavedResult) return current;
+              const next = {
+                ...current,
+                activeExam: hasPaidActiveExam ? null : current.activeExam,
+                lastExamResult: hasPaidSavedResult ? null : current.lastExamResult
+              };
+              writeTheoryProgress(next);
+              return next;
+            });
+            setExamResults((current) =>
+              current?.results?.some((answer) => answer.question?.isPreview !== true)
+                ? null
+                : current
+            );
+            setMode((current) =>
+              ['exam', 'results', 'incorrectResults'].includes(current)
+                ? 'dashboard'
+                : current
+            );
+          }
           setLoading(false);
         }
       })
@@ -283,7 +383,43 @@ export default function TheoryPracticePage() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [authReady, profileReady, firebaseUser?.uid]);
+
+  const handleSignInAndPurchase = async () => {
+    setAuthError('');
+    if (!auth || !googleProvider) {
+      setAuthError('Firebase sign-in is not configured for this website.');
+      return;
+    }
+    try {
+      const credential = await signInWithPopup(auth, googleProvider);
+      const syncedProfile = await syncUserProfileOnLogin(credential.user);
+      setFirebaseUser(credential.user);
+      setUserProfile(syncedProfile);
+      setProfileReady(true);
+      setPurchaseModalOpen(true);
+    } catch (error) {
+      console.error('Theory pass sign-in failed:', error);
+      setAuthError(error.message || 'Google sign-in failed. Please try again.');
+    }
+  };
+
+  const refreshQuestionsAfterPurchase = useCallback(async () => {
+    try {
+      const result = await fetchTheoryQuestions(auth?.currentUser || firebaseUser);
+      setQuestions(result.questions);
+      setHasFullAccess(result.hasFullAccess);
+      setTotalAvailable(result.totalAvailable);
+      if (!result.hasFullAccess) {
+        setLoadError('Payment was confirmed, but the Theory Pass has not appeared on your account yet. Refresh your access shortly.');
+      } else {
+        setLoadError('');
+      }
+    } catch (error) {
+      console.error('Could not refresh theory questions after purchase:', error);
+      setLoadError('Payment was confirmed, but questions could not be refreshed. Please reload this page.');
+    }
+  }, [firebaseUser]);
 
   const categories = useMemo(
     () => [...new Set(questions.map((question) => question.category))].sort((a, b) => a.localeCompare(b)),
@@ -294,6 +430,7 @@ export default function TheoryPracticePage() {
     [questions]
   );
   const accuracy = getProgressAccuracy(progress);
+  const theoryPassActive = isUserAdmin(firebaseUser) || hasActiveTheoryPass(userProfile);
   const categoryPerformance = useMemo(
     () =>
       Object.entries(progress.categoryStats)
@@ -353,6 +490,10 @@ export default function TheoryPracticePage() {
   };
 
   const startExam = () => {
+    if (!hasFullAccess) {
+      setAuthError('An active 90-day Theory Practice Pass is required for mock examinations.');
+      return;
+    }
     try {
       const exam = createExamSession(questions);
       submittedExamId.current = null;
@@ -492,16 +633,23 @@ export default function TheoryPracticePage() {
             </div>
           </div>
         )}
+        {authError && (
+          <div className="mb-6 flex items-start justify-between gap-3 rounded-xl border border-rose-500/40 bg-rose-500/10 p-4 text-sm text-rose-200" role="alert">
+            <p>{authError}</p>
+            <button type="button" className="font-bold underline" onClick={() => setAuthError('')}>
+              Dismiss
+            </button>
+          </div>
+        )}
         {!loading && loadError && progress.activeExam && (
           <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-500/40 bg-amber-500/10 p-4 text-sm text-amber-100" role="status">
             <p>
-              Firebase is temporarily unavailable. Your mock examination is saved on this device.
+              Could not verify your Theory Pass with Firebase. Your saved mock is preserved locally;
+              reconnect and refresh to verify access before resuming.
             </p>
-            {mode !== 'exam' && (
-              <button type="button" className={secondaryButtonClass} onClick={() => setMode('exam')}>
-                Resume saved examination
-              </button>
-            )}
+            <button type="button" className={secondaryButtonClass} onClick={() => window.location.reload()}>
+              Retry access check
+            </button>
           </div>
         )}
 
@@ -525,12 +673,29 @@ export default function TheoryPracticePage() {
                 <div className="flex flex-col gap-3 sm:min-w-56">
                   <button type="button" className={buttonClass} onClick={() => startTopic()}>
                     <BookOpenCheck className="h-4 w-4" aria-hidden="true" />
-                    Start topic practice
+                    {hasFullAccess ? 'Start topic practice' : 'Try free questions'}
                   </button>
-                  <button type="button" className={secondaryButtonClass} onClick={startExam} disabled={questions.length < THEORY_QUESTION_COUNT}>
-                    <Clock3 className="h-4 w-4" aria-hidden="true" />
-                    Start 30-question mock
-                  </button>
+                  {hasFullAccess ? (
+                    <button type="button" className={secondaryButtonClass} onClick={startExam} disabled={questions.length < THEORY_QUESTION_COUNT}>
+                      <Clock3 className="h-4 w-4" aria-hidden="true" />
+                      Start 30-question mock
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      className={secondaryButtonClass}
+                      disabled={monetizationSettings.theoryPassPriceKes < 1}
+                      onClick={() => {
+                        if (firebaseUser) setPurchaseModalOpen(true);
+                        else handleSignInAndPurchase();
+                      }}
+                    >
+                      <KeyRound className="h-4 w-4" aria-hidden="true" />
+                      {monetizationSettings.theoryPassPriceKes > 0
+                        ? `Unlock all · KES ${monetizationSettings.theoryPassPriceKes}`
+                        : 'Full access coming soon'}
+                    </button>
+                  )}
                   {activeExam && (
                     <button type="button" className={secondaryButtonClass} onClick={() => setMode('exam')}>
                       Resume saved examination
@@ -545,15 +710,31 @@ export default function TheoryPracticePage() {
               </div>
               <div className="mt-6 flex flex-wrap items-center gap-2 border-t border-slate-800 pt-4 text-xs text-slate-400">
                 <span className="rounded-full border border-emerald-700/50 bg-emerald-500/10 px-2.5 py-1 font-bold text-emerald-300">
-                  {questions.length} questions in Firebase
+                  {hasFullAccess
+                    ? `${questions.length} questions available`
+                    : `${questions.length} free preview questions`}
                 </span>
+                {!hasFullAccess && totalAvailable > questions.length && (
+                  <span>{totalAvailable} questions in the complete bank</span>
+                )}
+                {theoryPassActive && (
+                  <span className="rounded-full border border-emerald-700/50 bg-emerald-500/10 px-2.5 py-1 font-bold text-emerald-300">
+                    Full Theory Pass active
+                    {!isUserAdmin(firebaseUser) && ` · ${getRemainingTheoryPassDays(userProfile)} days left`}
+                  </span>
+                )}
                 <span>Mock timer: 30 minutes</span>
                 <span>Practice benchmark: {THEORY_PASS_THRESHOLD}% (not an official NTSA pass mark)</span>
               </div>
             </div>
 
             <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-              <StatCard label="Available" value={questions.length} detail="Firestore question bank" icon={CircleHelp} />
+              <StatCard
+                label={hasFullAccess ? 'Available' : 'Free preview'}
+                value={hasFullAccess ? questions.length : `${questions.length} / ${totalAvailable || questions.length}`}
+                detail={hasFullAccess ? 'Full question bank' : 'questions available / in full bank'}
+                icon={CircleHelp}
+              />
               <StatCard label="Attempted" value={progress.attemptedQuestions} detail="Answered across practice and mocks" icon={BookOpenCheck} />
               <StatCard label="Correct" value={progress.correctAnswers} detail="Across all completed attempts" icon={Check} />
               <StatCard label="Accuracy" value={`${accuracy}%`} detail={`${progress.completedExams} mock examinations completed`} icon={Award} />
@@ -563,7 +744,11 @@ export default function TheoryPracticePage() {
               <div className="flex flex-wrap items-end justify-between gap-4">
                 <div>
                   <h2 id="category-title" className="text-xl font-black text-white">Practice by topic</h2>
-                  <p className="mt-1 text-sm text-slate-400">Choose any category. Questions are shuffled and won’t repeat until you finish that session.</p>
+                  <p className="mt-1 text-sm text-slate-400">
+                    {hasFullAccess
+                      ? 'Choose any category. Questions are shuffled and won’t repeat until you finish that session.'
+                      : 'Try the free sample. The 90-day Theory Pass unlocks every question and mock examinations.'}
+                  </p>
                 </div>
                 <div className="flex flex-wrap gap-2">
                   <label className="sr-only" htmlFor="theory-category">Choose category</label>
@@ -683,6 +868,31 @@ export default function TheoryPracticePage() {
                 <p className="mt-2 text-sm text-slate-400">Completed mock examinations will appear here.</p>
               )}
             </section>
+            {!hasFullAccess && (
+              <section className={`${cardClass} flex flex-wrap items-center justify-between gap-4 border-emerald-700/50 p-5`}>
+                <div>
+                  <h2 className="text-lg font-black text-white">Unlock the complete theory bank</h2>
+                  <p className="mt-1 text-sm text-slate-400">
+                    The 90-day pass includes every topic and timed mock examinations.
+                    {monetizationSettings.theoryPassPriceKes > 0
+                      ? ` Price: KES ${monetizationSettings.theoryPassPriceKes}.`
+                      : ' Sales have not been enabled yet.'}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  className={buttonClass}
+                  disabled={monetizationSettings.theoryPassPriceKes < 1}
+                  onClick={() => {
+                    if (firebaseUser) setPurchaseModalOpen(true);
+                    else handleSignInAndPurchase();
+                  }}
+                >
+                  <KeyRound className="h-4 w-4" aria-hidden="true" />
+                  {monetizationSettings.theoryPassPriceKes > 0 ? 'Get Theory Pass' : 'Coming soon'}
+                </button>
+              </section>
+            )}
           </section>
         )}
 
@@ -762,7 +972,7 @@ export default function TheoryPracticePage() {
           </section>
         )}
 
-        {!loading && mode === 'exam' && activeExam && examQuestion && (
+        {!loading && hasFullAccess && mode === 'exam' && activeExam && examQuestion && (
           <section className="space-y-5" aria-labelledby="exam-title">
             <div className={`${cardClass} p-4 sm:p-5`}>
               <div className="flex flex-wrap items-center justify-between gap-4">
@@ -906,8 +1116,22 @@ export default function TheoryPracticePage() {
             <button type="button" className={`${buttonClass} mt-4`} onClick={() => setMode('dashboard')}>Return to dashboard</button>
           </div>
         )}
+        {!loading && !loadError && !hasFullAccess && mode === 'exam' && activeExam && (
+          <div className={`${cardClass} p-6 text-center`}>
+            <p className="text-white">An active Theory Practice Pass is required to resume this mock examination.</p>
+            <button type="button" className={`${buttonClass} mt-4`} onClick={() => setMode('dashboard')}>Return to dashboard</button>
+          </div>
+        )}
       </main>
       <SiteFooter />
+      {purchaseModalOpen && firebaseUser && monetizationSettings.theoryPassPriceKes > 0 && (
+        <TheoryPassPurchaseModal
+          user={firebaseUser}
+          priceKes={monetizationSettings.theoryPassPriceKes}
+          onClose={() => setPurchaseModalOpen(false)}
+          onPaymentComplete={refreshQuestionsAfterPurchase}
+        />
+      )}
     </div>
   );
 }

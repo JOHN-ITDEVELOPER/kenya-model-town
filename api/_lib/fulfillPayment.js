@@ -175,6 +175,12 @@ export async function fulfillPaymentTransaction(
           const baseMs = Math.max(Date.now(), currentExpMs);
           nextPassTs = fsTimestamp(baseMs + PASS_DURATION_DAYS * 24 * 60 * 60 * 1000);
         }
+        let nextTheoryPassTs = null;
+        if (payment.plan === 'theory90') {
+          const currentExpMs = toMillisSafe(userData?.theoryPassExpiresAt);
+          const baseMs = Math.max(Date.now(), currentExpMs);
+          nextTheoryPassTs = fsTimestamp(baseMs + PASS_DURATION_DAYS * 24 * 60 * 60 * 1000);
+        }
 
         let userWrite;
         if (!userSnap.exists) {
@@ -192,6 +198,7 @@ export async function fulfillPaymentTransaction(
                 ? [payment.challengeId]
                 : [],
             passExpiresAt: nextPassTs,
+            theoryPassExpiresAt: nextTheoryPassTs,
             totalAttempts: 0,
             totalPassed: 0
           };
@@ -210,6 +217,9 @@ export async function fulfillPaymentTransaction(
           };
           if (nextPassTs) {
             userUpdateFields.passExpiresAt = nextPassTs;
+          }
+          if (nextTheoryPassTs) {
+            userUpdateFields.theoryPassExpiresAt = nextTheoryPassTs;
           }
           userWrite = {
             update: {

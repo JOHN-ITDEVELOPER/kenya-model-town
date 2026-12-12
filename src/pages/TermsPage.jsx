@@ -40,8 +40,9 @@ export default function TermsPage() {
         </h2>
         <ul className="list-disc list-inside space-y-2 text-slate-300">
           <li>
-            <strong>Educational Use Only:</strong> The simulator and study guides are independent
-            revision tools designed to help learners practice model town board concepts.
+              <strong>Educational Use Only:</strong> The simulator, theory questions, and study
+              guides are independent revision tools designed to help learners practise driving
+              concepts.
           </li>
           <li>
             <strong>No NTSA Affiliation:</strong> This website is independent and is{' '}
@@ -62,10 +63,12 @@ export default function TermsPage() {
         <ul className="list-disc list-inside space-y-2 text-slate-300">
           <li>
             <strong>Free &amp; Paid Content:</strong> The 10 built-in simulator challenges (Q1–Q10),
-            Instructor Sandbox, and study guides are free to use. Optional custom challenges may be
-            unlocked individually at the KES price displayed on that challenge, or altogether with
-            a <strong>90-day full pass</strong> (default <strong>KES 300</strong>, or the current
-            price shown at checkout).
+            Instructor Sandbox, study guides, and the available theory-question preview are free to
+            use. Optional custom challenges may be unlocked individually at the displayed KES price,
+            or with the MTB <strong>90-day full pass</strong> (default <strong>KES 300</strong>, or
+            the current checkout price). Access to the full NTSA theory question bank requires a
+            separate <strong>90-day Theory Practice Pass</strong> at the price shown at checkout.
+            The Theory Practice Pass does not unlock paid MTB challenges.
           </li>
           <li>
             <strong>M-Pesa Checkout:</strong> Payments are processed in Kenyan Shillings (KES) via

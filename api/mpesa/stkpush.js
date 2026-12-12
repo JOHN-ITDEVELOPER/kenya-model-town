@@ -33,9 +33,9 @@ export default async function handler(req, res) {
         : req.body || {};
     const { plan, challengeId, phoneNumber } = rawBody;
 
-    if (plan !== 'single' && plan !== 'pass90') {
+    if (!['single', 'pass90', 'theory90'].includes(plan)) {
       return res.status(400).json({
-        error: 'Invalid payment plan. Choose either single challenge or 90-day pass.'
+        error: 'Invalid payment plan.'
       });
     }
 
@@ -65,6 +65,21 @@ export default async function handler(req, res) {
       amount = Math.round(configuredPrice > 0 ? configuredPrice : 300);
       accountReference = 'KMTB-90D';
       transactionDesc = '90-Day Full MTB Pass';
+    } else if (plan === 'theory90') {
+      const settingsSnap = await adminDb.getDoc('settings', 'monetization');
+      const configuredPrice = settingsSnap.exists
+        ? Number(settingsSnap.data?.theoryPassPriceKes)
+        : 0;
+      if (!Number.isFinite(configuredPrice) || configuredPrice < 1) {
+        return res.status(503).json({
+          error: 'The Theory Practice Pass is not available for purchase yet.'
+        });
+      }
+      amount = Math.round(configuredPrice);
+      resolvedChallengeId = null;
+      challengeTitle = 'NTSA Theory Practice 90-Day Pass';
+      accountReference = 'KMTB-TH90';
+      transactionDesc = '90-Day Theory Practice Pass';
     } else {
       if (!challengeId || typeof challengeId !== 'string') {
         return res.status(400).json({ error: 'Challenge ID is required for single unlock.' });

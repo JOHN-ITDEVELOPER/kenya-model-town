@@ -148,7 +148,9 @@ export async function deliverPaymentStatusEmail(adminDb, checkoutRequestId, paym
   const planDescription =
     payment.plan === 'pass90'
       ? '90-day full-access pass'
-      : `custom challenge${payment.challengeTitle ? `: ${payment.challengeTitle}` : ''}`;
+      : payment.plan === 'theory90'
+        ? '90-day NTSA Theory Practice Pass'
+        : `custom challenge${payment.challengeTitle ? `: ${payment.challengeTitle}` : ''}`;
   const amount = Number(payment.paidAmount ?? payment.amount) || 0;
   const receipt = payment.mpesaReceiptNumber || 'Not provided by M-Pesa';
   const escapedName = escapeHtml(payment.userName || 'Student Driver');

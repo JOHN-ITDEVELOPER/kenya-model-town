@@ -42,8 +42,10 @@ export default function PrivacyPolicyPage() {
           <li>
             <strong>Learning &amp; Access Records:</strong> When signed in, we store your completed
             challenge IDs, attempt and pass counts, unlocked custom challenge IDs, 90-day pass
-            expiry timestamp, welcome email delivery status, and timestamps of account creation and
-            last activity.
+            expiry timestamp, Theory Practice Pass expiry timestamp, welcome email delivery status,
+            and timestamps of account creation and last activity. Theory practice answers and mock
+            history are stored in your browser&apos;s local storage and are not synced to your
+            account.
           </li>
           <li>
             <strong>M-Pesa Payment Data:</strong> When you pay via Safaricom M-Pesa STK Push, we
@@ -84,8 +86,8 @@ export default function PrivacyPolicyPage() {
           </li>
           <li>
             <strong>Processing M-Pesa payments (Performance of a Contract):</strong> Initiating STK
-            Push prompts, verifying payment completion, and unlocking paid challenges or a 90-day
-            pass.
+            Push prompts, verifying payment completion, and unlocking paid challenges, the MTB
+            90-day pass, or the separate Theory Practice Pass.
           </li>
           <li>
             <strong>Account and payment notifications (Performance of a Contract):</strong> Sending
@@ -159,9 +161,11 @@ export default function PrivacyPolicyPage() {
           All traffic uses HTTPS encryption in transit. M-Pesa API endpoints verify your Firebase
           ID token, look up prices on the server rather than trusting browser values, and validate
           Safaricom callbacks with server-side nonces and secret checks. Firestore security rules
-          restrict profile and payment reads to the account owner and site administrator, and block
-          direct client writes to payment and internal verification collections. No online system is
-          100% immune to risk, so please keep your Google account secure.
+          restrict profile and payment reads to the account owner and site administrator, expose
+          only free preview questions to public Firestore reads, and require server-side pass
+          verification to retrieve the full theory bank. Direct client writes to payment and
+          internal verification collections are blocked. No online system is 100% immune to risk, so
+          please keep your Google account secure.
         </p>
       </section>
 

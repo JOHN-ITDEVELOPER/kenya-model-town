@@ -25,6 +25,8 @@ const MONETIZATION_DOC = 'monetization';
 
 export const DEFAULT_PASS_PRICE_KES = 300;
 export const PASS_DURATION_DAYS = 90;
+export const DEFAULT_THEORY_PASS_PRICE_KES = 0;
+export const THEORY_PASS_DURATION_DAYS = 90;
 
 /**
  * Safely convert Firestore Timestamp, Date, number, or ISO string to epoch milliseconds.
@@ -51,6 +53,15 @@ export const hasActive90DayPass = (userProfile) => {
  */
 export const getRemainingPassDays = (userProfile) => {
   const expiresMs = toMillis(userProfile?.passExpiresAt);
+  if (!expiresMs || expiresMs <= Date.now()) return 0;
+  return Math.ceil((expiresMs - Date.now()) / (1000 * 60 * 60 * 24));
+};
+
+export const hasActiveTheoryPass = (userProfile) =>
+  toMillis(userProfile?.theoryPassExpiresAt) > Date.now();
+
+export const getRemainingTheoryPassDays = (userProfile) => {
+  const expiresMs = toMillis(userProfile?.theoryPassExpiresAt);
   if (!expiresMs || expiresMs <= Date.now()) return 0;
   return Math.ceil((expiresMs - Date.now()) / (1000 * 60 * 60 * 24));
 };
@@ -90,6 +101,7 @@ export const syncUserProfileOnLogin = async (user) => {
       completedChallenges: [],
       unlockedChallengeIds: [],
       passExpiresAt: null,
+      theoryPassExpiresAt: null,
       totalAttempts: 0,
       totalPassed: 0,
       welcomeEmailStatus: 'PENDING'
@@ -159,7 +171,12 @@ export const recordChallengeAttempt = async (user, challengeId, isValid) => {
  */
 export const subscribeToMonetizationSettings = (onUpdate) => {
   if (!isFirebaseConfigured || !db) {
-    onUpdate({ passPriceKes: DEFAULT_PASS_PRICE_KES, passDurationDays: PASS_DURATION_DAYS });
+    onUpdate({
+      passPriceKes: DEFAULT_PASS_PRICE_KES,
+      theoryPassPriceKes: DEFAULT_THEORY_PASS_PRICE_KES,
+      passDurationDays: PASS_DURATION_DAYS,
+      theoryPassDurationDays: THEORY_PASS_DURATION_DAYS
+    });
     return () => {};
   }
   const ref = doc(db, SETTINGS_COLLECTION, MONETIZATION_DOC);
@@ -170,16 +187,31 @@ export const subscribeToMonetizationSettings = (onUpdate) => {
         const data = snap.data();
         onUpdate({
           passPriceKes: Number(data.passPriceKes) > 0 ? Number(data.passPriceKes) : DEFAULT_PASS_PRICE_KES,
+          theoryPassPriceKes:
+            Number.isFinite(Number(data.theoryPassPriceKes)) && Number(data.theoryPassPriceKes) >= 0
+              ? Math.round(Number(data.theoryPassPriceKes))
+              : DEFAULT_THEORY_PASS_PRICE_KES,
           passDurationDays: PASS_DURATION_DAYS,
+          theoryPassDurationDays: THEORY_PASS_DURATION_DAYS,
           updatedAt: data.updatedAt || null
         });
       } else {
-        onUpdate({ passPriceKes: DEFAULT_PASS_PRICE_KES, passDurationDays: PASS_DURATION_DAYS });
+        onUpdate({
+          passPriceKes: DEFAULT_PASS_PRICE_KES,
+          theoryPassPriceKes: DEFAULT_THEORY_PASS_PRICE_KES,
+          passDurationDays: PASS_DURATION_DAYS,
+          theoryPassDurationDays: THEORY_PASS_DURATION_DAYS
+        });
       }
     },
     (err) => {
       console.warn('Settings listener warning:', err);
-      onUpdate({ passPriceKes: DEFAULT_PASS_PRICE_KES, passDurationDays: PASS_DURATION_DAYS });
+      onUpdate({
+        passPriceKes: DEFAULT_PASS_PRICE_KES,
+        theoryPassPriceKes: DEFAULT_THEORY_PASS_PRICE_KES,
+        passDurationDays: PASS_DURATION_DAYS,
+        theoryPassDurationDays: THEORY_PASS_DURATION_DAYS
+      });
     }
   );
 };
@@ -201,6 +233,27 @@ export const updatePassPrice = async (adminUser, passPriceKes) => {
     {
       passPriceKes: cleanPrice,
       passDurationDays: PASS_DURATION_DAYS,
+      updatedBy: adminUser.email,
+      updatedAt: serverTimestamp()
+    },
+    { merge: true }
+  );
+  return cleanPrice;
+};
+
+export const updateTheoryPassPrice = async (adminUser, priceKes) => {
+  if (!isUserAdmin(adminUser)) {
+    throw new Error('Access Denied: Admin privileges required.');
+  }
+  if (!isFirebaseConfigured || !db) {
+    throw new Error('Firebase is not configured.');
+  }
+  const cleanPrice = Math.max(0, Math.round(Number(priceKes) || 0));
+  await setDoc(
+    doc(db, SETTINGS_COLLECTION, MONETIZATION_DOC),
+    {
+      theoryPassPriceKes: cleanPrice,
+      theoryPassDurationDays: THEORY_PASS_DURATION_DAYS,
       updatedBy: adminUser.email,
       updatedAt: serverTimestamp()
     },

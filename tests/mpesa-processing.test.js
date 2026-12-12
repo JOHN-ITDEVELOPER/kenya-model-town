@@ -115,3 +115,50 @@ test('ordinary FAILED payments remain terminal', async () => {
   assert.equal(result.status, 'FAILED');
   assert.equal(writes.length, 0);
 });
+
+test('theory pass payments extend theory entitlement without changing MTB pass expiry', async () => {
+  const writes = [];
+  const currentExpiry = Date.now() + 10 * 24 * 60 * 60 * 1000;
+  const adminDb = {
+    docName: (collection, id) => `${collection}/${id}`,
+    async getDoc(collection) {
+      if (collection === 'payments') {
+        return {
+          exists: true,
+          data: {
+            uid: 'theory-user',
+            plan: 'theory90',
+            amount: 250,
+            status: 'PENDING',
+            fulfilled: false,
+            emailNotificationStatus: 'SKIPPED'
+          },
+          updateTime: 'payment-version'
+        };
+      }
+      if (collection === 'users') {
+        return {
+          exists: true,
+          data: { theoryPassExpiresAt: new Date(currentExpiry).toISOString() },
+          updateTime: 'user-version'
+        };
+      }
+      return { exists: false, data: null, updateTime: null };
+    },
+    async commitWrites(batch) {
+      writes.push(...batch);
+    }
+  };
+
+  const result = await fulfillPaymentTransaction(adminDb, {
+    checkoutRequestId: 'theory-checkout',
+    resultCode: 0,
+    mpesaReceiptNumber: 'THEORY123'
+  });
+
+  assert.equal(result.status, 'COMPLETED');
+  const userWrite = writes.find((write) => write.update?.name === 'users/theory-user');
+  const theoryExpiry = Date.parse(userWrite.update.fields.theoryPassExpiresAt.timestampValue);
+  assert.ok(theoryExpiry >= currentExpiry + 89 * 24 * 60 * 60 * 1000);
+  assert.equal(userWrite.update.fields.passExpiresAt, undefined);
+});

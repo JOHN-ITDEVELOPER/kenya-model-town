@@ -394,6 +394,34 @@ export function getFirebaseAdmin() {
     };
   };
 
+  const listDocs = async (col) => {
+    const docs = [];
+    let pageToken = '';
+    do {
+      const token = await getGoogleAccessToken(sa);
+      const url = new URL(`${baseUrl}/${encodeURIComponent(col)}`);
+      url.searchParams.set('pageSize', '1000');
+      if (pageToken) url.searchParams.set('pageToken', pageToken);
+      const res = await fetch(url, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(
+          json.error?.message || `Firestore list failed for ${col} (HTTP ${res.status}).`
+        );
+      }
+      docs.push(
+        ...(json.documents || []).map((document) => ({
+          id: document.name.split('/').pop(),
+          data: fromFirestoreFields(document.fields || {})
+        }))
+      );
+      pageToken = json.nextPageToken || '';
+    } while (pageToken);
+    return docs;
+  };
+
   const commitWrites = async (writes) => {
     const token = await getGoogleAccessToken(sa);
     const res = await fetch(`${baseUrl}:commit`, {
@@ -452,6 +480,7 @@ export function getFirebaseAdmin() {
       projectId,
       docName,
       getDoc,
+      listDocs,
       commitWrites
     },
     manageAuthUser

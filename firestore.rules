@@ -28,7 +28,8 @@ service cloud.firestore {
 
     // Independent driving theory question bank (including answer keys).
     match /theoryQuestions/{questionId} {
-      allow read: if true;
+      allow read: if isAdmin() ||
+        (resource.data.active == true && resource.data.isPreview == true);
       allow write: if isAdmin();
     }
 
@@ -54,7 +55,8 @@ service cloud.firestore {
         !exists(/databases/$(database)/documents/deleted_accounts/$(userId)) &&
         request.resource.data.role == 'student' &&
         request.resource.data.unlockedChallengeIds.size() == 0 &&
-        request.resource.data.passExpiresAt == null
+        request.resource.data.passExpiresAt == null &&
+        request.resource.data.theoryPassExpiresAt == null
       );
 
       // Students can update profile/progress only; entitlements remain admin/server-only
@@ -67,6 +69,7 @@ service cloud.firestore {
           .hasAny([
             'unlockedChallengeIds',
             'passExpiresAt',
+            'theoryPassExpiresAt',
             'role',
             'accountDisabled',
             'accountDisabledAt',
