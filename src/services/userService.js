@@ -305,6 +305,36 @@ export const manageUserAccount = async (adminUser, targetUid, action) => {
   return data;
 };
 
+export const importTheoryQuestionBatch = async (adminUser, bank) => {
+  if (!isUserAdmin(adminUser)) {
+    throw new Error('Access Denied: Admin privileges required.');
+  }
+  if (!auth?.currentUser || auth.currentUser.uid !== adminUser.uid) {
+    throw new Error('Please sign in as an administrator before importing questions.');
+  }
+
+  const idToken = await auth.currentUser.getIdToken();
+  const response = await fetch('/api/theory/import', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${idToken}`
+    },
+    body: JSON.stringify(bank)
+  });
+  const responseText = await response.text();
+  let data;
+  try {
+    data = responseText ? JSON.parse(responseText) : {};
+  } catch {
+    throw new Error(`Theory import API returned non-JSON response (HTTP ${response.status}).`);
+  }
+  if (!response.ok) {
+    throw new Error(data.error || `Theory question import failed (HTTP ${response.status}).`);
+  }
+  return data;
+};
+
 /**
  * Grant a specific custom challenge unlock to a user (Admin manual/test activation).
  */

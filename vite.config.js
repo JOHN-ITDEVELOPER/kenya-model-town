@@ -4,6 +4,7 @@ import { createHash } from 'node:crypto';
 
 const DEV_API_ROUTES = {
   '/api/theory/questions': '/api/theory/questions.js',
+  '/api/theory/import': '/api/theory/import.js',
   '/api/mpesa/stkpush': '/api/mpesa/stkpush.js',
   '/api/mpesa/callback': '/api/mpesa/callback.js',
   '/api/mpesa/query': '/api/mpesa/query.js'
@@ -14,8 +15,10 @@ function readJsonBody(req) {
     let raw = '';
     req.on('data', (chunk) => {
       raw += chunk;
-      if (raw.length > 262144) {
-        reject(new Error('Request payload too large'));
+      if (raw.length > 2 * 1024 * 1024) {
+        const error = new Error('Request payload too large (maximum 2 MB).');
+        error.statusCode = 413;
+        reject(error);
       }
     });
     req.on('end', () => {

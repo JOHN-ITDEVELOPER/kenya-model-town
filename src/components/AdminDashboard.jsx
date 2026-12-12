@@ -13,12 +13,14 @@ import {
   Clock,
   Wallet,
   Receipt,
-  Trash2
+  Trash2,
+  FileUp
 } from 'lucide-react';
 import {
   fetchAllUsers,
   fetchRecentPayments,
   manageUserAccount,
+  importTheoryQuestionBatch,
   grant90DayPass,
   revoke90DayPass,
   grantChallengeUnlock,
@@ -32,6 +34,7 @@ import {
   toMillis,
   PASS_DURATION_DAYS
 } from '../services/userService';
+import { validateTheoryQuestionBank } from '../utils/theoryUtils';
 
 const formatRelativeTime = (val) => {
   const ms = toMillis(val);
@@ -70,6 +73,11 @@ export default function AdminDashboard({
   );
   const [savingTheoryPrice, setSavingTheoryPrice] = useState(false);
   const [theoryPriceSavedMsg, setTheoryPriceSavedMsg] = useState('');
+  const [theoryBatchDraft, setTheoryBatchDraft] = useState(null);
+  const [theoryBatchFileName, setTheoryBatchFileName] = useState('');
+  const [theoryBatchError, setTheoryBatchError] = useState('');
+  const [theoryBatchResult, setTheoryBatchResult] = useState('');
+  const [uploadingTheoryBatch, setUploadingTheoryBatch] = useState(false);
 
   useEffect(() => {
     if (monetizationSettings?.passPriceKes !== undefined) {
@@ -190,6 +198,68 @@ export default function AdminDashboard({
       setError(err.message);
     } finally {
       setSavingTheoryPrice(false);
+    }
+  };
+
+  const handleTheoryBatchFileChange = async (event) => {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    setTheoryBatchDraft(null);
+    setTheoryBatchFileName(file?.name || '');
+    setTheoryBatchError('');
+    setTheoryBatchResult('');
+    if (!file) return;
+    if (!file.name.toLowerCase().endsWith('.json')) {
+      setTheoryBatchError('Choose a question bank .json file.');
+      return;
+    }
+    if (file.size > 2 * 1024 * 1024) {
+      setTheoryBatchError('The JSON file is too large. Maximum upload size is 2 MB.');
+      return;
+    }
+
+    try {
+      const bank = JSON.parse(await file.text());
+      if (!bank || typeof bank !== 'object' || Array.isArray(bank)) {
+        throw new Error('The JSON file must contain a question bank object.');
+      }
+      if (typeof bank.batch_id !== 'string' || !bank.batch_id.trim()) {
+        throw new Error('Add a batch_id to the uploaded question bank.');
+      }
+      if (typeof bank.bank_name !== 'string' || !bank.bank_name.trim()) {
+        throw new Error('Add a bank_name to the uploaded question bank.');
+      }
+      if (!Array.isArray(bank.questions) || bank.questions.length > 499) {
+        throw new Error('The batch must contain between 1 and 499 questions.');
+      }
+      validateTheoryQuestionBank(bank.questions);
+      setTheoryBatchDraft(bank);
+    } catch (uploadError) {
+      setTheoryBatchError(uploadError.message || 'Could not read the question bank JSON.');
+    }
+  };
+
+  const handleTheoryBatchImport = async () => {
+    if (!theoryBatchDraft) return;
+    const confirmed = window.confirm(
+      `Import ${theoryBatchDraft.questions.length} questions into batch ${theoryBatchDraft.batch_id}? New questions will not be marked as free previews.`
+    );
+    if (!confirmed) return;
+
+    setUploadingTheoryBatch(true);
+    setTheoryBatchError('');
+    setTheoryBatchResult('');
+    try {
+      const result = await importTheoryQuestionBatch(user, theoryBatchDraft);
+      setTheoryBatchResult(
+        `Batch ${result.batchId}: ${result.createdCount} added, ${result.updatedCount} updated. ${result.totalActiveQuestions} active questions; ${result.previewQuestions} free previews.`
+      );
+      setTheoryBatchDraft(null);
+      setTheoryBatchFileName('');
+    } catch (uploadError) {
+      setTheoryBatchError(uploadError.message || 'Could not import the question batch.');
+    } finally {
+      setUploadingTheoryBatch(false);
     }
   };
 
@@ -448,6 +518,56 @@ export default function AdminDashboard({
           {theoryPriceSavedMsg}
         </div>
       )}
+
+      <section className="space-y-3 rounded-xl border border-sky-500/30 bg-slate-950/80 p-3">
+        <div className="flex items-center gap-2">
+          <FileUp className="h-4 w-4 shrink-0 text-sky-400" />
+          <div>
+            <div className="text-xs font-extrabold text-sky-300">Upload Theory Question Batch</div>
+            <div className="text-[11px] text-slate-400">
+              Choose a JSON bank with a batch_id, bank_name and questions array. New questions are not free previews.
+            </div>
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-3">
+          <input
+            type="file"
+            accept=".json,application/json"
+            aria-label="Choose a theory question bank JSON file"
+            onChange={handleTheoryBatchFileChange}
+            className="max-w-full text-xs text-slate-300 file:mr-3 file:rounded-lg file:border-0 file:bg-slate-800 file:px-3 file:py-2 file:text-xs file:font-bold file:text-slate-100 hover:file:bg-slate-700"
+          />
+          {theoryBatchDraft && (
+            <>
+              <span className="text-xs text-slate-300">
+                {theoryBatchFileName}: <strong>{theoryBatchDraft.questions.length} questions</strong>
+                {' · '}{theoryBatchDraft.batch_id}
+              </span>
+              <button
+                type="button"
+                onClick={handleTheoryBatchImport}
+                disabled={uploadingTheoryBatch}
+                className="rounded-lg bg-sky-500 px-3 py-2 text-xs font-black text-slate-950 transition hover:bg-sky-400 disabled:opacity-50"
+              >
+                {uploadingTheoryBatch ? 'Importing...' : 'Validate & Import'}
+              </button>
+            </>
+          )}
+        </div>
+
+        {theoryBatchError && (
+          <div className="rounded-lg border border-rose-700/60 bg-rose-950/80 p-2.5 text-xs text-rose-300">
+            {theoryBatchError}
+          </div>
+        )}
+        {theoryBatchResult && (
+          <div className="flex items-center gap-2 rounded-lg border border-emerald-700/60 bg-emerald-950/80 p-2.5 text-xs text-emerald-300">
+            <CheckCircle2 className="h-4 w-4 shrink-0" />
+            {theoryBatchResult}
+          </div>
+        )}
+      </section>
 
       {error && (
         <div className="p-2.5 rounded-lg bg-rose-950/90 border border-rose-700/60 text-rose-300 text-xs">
