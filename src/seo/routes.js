@@ -30,6 +30,11 @@ export const GUIDE_LINKS = [
     path: '/parking-rules',
     label: 'Parking Rules',
     shortDesc: 'Angle vs flush parking and last-resort parking'
+  },
+  {
+    path: '/theory-practice',
+    label: 'NTSA Theory Practice',
+    shortDesc: 'Practise driving theory by topic or take a timed mock exam'
   }
 ];
 
@@ -182,6 +187,15 @@ export const ROUTES = {
         { name: 'Parking Rules', path: '/parking-rules' }
       ])
     ]
+  },
+  '/theory-practice': {
+    path: '/theory-practice',
+    title: 'NTSA Theory Practice | Kenya Model Town Board',
+    description:
+      'Practise original Kenyan driving theory questions by topic or take a timed mock examination with answer explanations and progress tracking.',
+    ogType: 'website',
+    isGuide: false,
+    jsonLd: []
   },
   '/privacy-policy': {
     path: '/privacy-policy',

@@ -46,4 +46,6 @@ export function renderRoute(pathname) {
   return { html, meta };
 }
 
-export const PRERENDER_PATHS = Object.keys(ROUTES);
+export const PRERENDER_PATHS = Object.keys(ROUTES).filter(
+  (pathname) => pathname !== '/theory-practice'
+);

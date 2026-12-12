@@ -26,6 +26,17 @@ service cloud.firestore {
       allow write: if isAdmin();
     }
 
+    // Independent driving theory question bank (including answer keys).
+    match /theoryQuestions/{questionId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /theoryQuestionBanks/{bankId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
     // Platform Monetization Settings (e.g. 90-day pass price)
     match /settings/{settingId} {
       allow read: if true;

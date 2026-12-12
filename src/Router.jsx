@@ -10,6 +10,8 @@ import NotFoundPage from './pages/NotFoundPage';
 import CookieNoticeBanner from './components/CookieNoticeBanner';
 import { getRouteMeta, normalizePath, ROUTES, SITE_URL, OG_IMAGE_URL } from './seo/routes';
 
+const TheoryPracticePage = React.lazy(() => import('./pages/TheoryPracticePage'));
+
 const GUIDE_COMPONENTS = {
   '/model-town-board-basics': ModelTownBasicsPage,
   '/roundabout-rules': RoundaboutRulesPage,
@@ -105,6 +107,18 @@ export default function Router({ initialPath }) {
   let pageContent;
   if (pathname === '/') {
     pageContent = <App />;
+  } else if (pathname === '/theory-practice') {
+    pageContent = (
+      <React.Suspense
+        fallback={
+          <main className="min-h-screen bg-slate-950 p-8 text-center text-slate-300">
+            Loading theory practice…
+          </main>
+        }
+      >
+        <TheoryPracticePage />
+      </React.Suspense>
+    );
   } else {
     const GuideComponent = GUIDE_COMPONENTS[pathname];
     pageContent = GuideComponent ? <GuideComponent /> : <NotFoundPage />;
