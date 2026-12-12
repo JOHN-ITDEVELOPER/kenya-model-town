@@ -271,7 +271,7 @@ export default function ChallengeUnlockModal({
                   {PASS_DURATION_DAYS}-Day Full Driving Class Pass
                 </div>
                 <div className="text-[11px] text-slate-300 mt-0.5">
-                  Unlocks ALL custom instructor challenges + live demos for{' '}
+                  Unlocks all custom challenges, instructor demos, and full NTSA Theory Practice for{' '}
                   {PASS_DURATION_DAYS} days.
                 </div>
               </div>

@@ -4,6 +4,22 @@ export const THEORY_PASS_THRESHOLD = 70;
 
 const OPTION_KEYS = ['A', 'B', 'C', 'D'];
 
+function timestampToMillis(value) {
+  if (typeof value === 'number' && Number.isFinite(value)) return value;
+  if (value instanceof Date) return value.getTime();
+  if (typeof value?.toMillis === 'function') return value.toMillis();
+  if (typeof value?.seconds === 'number') return value.seconds * 1000;
+  const parsed = Date.parse(value);
+  return Number.isNaN(parsed) ? 0 : parsed;
+}
+
+export function getTheoryAccessExpiryMs(userProfile) {
+  return Math.max(
+    timestampToMillis(userProfile?.passExpiresAt),
+    timestampToMillis(userProfile?.theoryPassExpiresAt)
+  );
+}
+
 export function validateTheoryQuestion(question) {
   if (!question || typeof question !== 'object') return false;
   if (typeof question.id !== 'string' || !question.id.trim()) return false;
@@ -29,7 +45,7 @@ export function validateTheoryQuestion(question) {
 
 export function validateTheoryQuestionBank(questions) {
   if (!Array.isArray(questions) || questions.length === 0) {
-    throw new Error('The Firebase question bank is empty. Import the supplied question JSON first.');
+    throw new Error('The question bank is empty. Please try again later.');
   }
 
   const invalidIds = [];
@@ -41,7 +57,7 @@ export function validateTheoryQuestionBank(questions) {
     if (question?.id) seenIds.add(question.id);
   }
   if (invalidIds.length) {
-    throw new Error(`The Firebase question bank contains invalid or duplicate questions: ${invalidIds.join(', ')}`);
+    throw new Error(`The question bank contains invalid or duplicate questions: ${invalidIds.join(', ')}`);
   }
   return questions;
 }

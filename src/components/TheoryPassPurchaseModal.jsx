@@ -121,7 +121,7 @@ export default function TheoryPassPurchaseModal({
             </span>
             <div>
               <p className="text-[10px] font-black uppercase tracking-widest text-emerald-300">
-                Theory Practice Pass
+                Theory-only Pass
               </p>
               <h2 id="theory-pass-title" className="text-base font-black text-white">
                 Full question bank · {THEORY_PASS_DURATION_DAYS} days
@@ -142,7 +142,8 @@ export default function TheoryPassPurchaseModal({
 
         <div className="rounded-xl border border-slate-800 bg-slate-950/70 p-4">
           <p className="text-sm text-slate-300">
-            Get access to all active topic questions and timed mock examinations for 90 days.
+            Get the full theory bank and timed mock examinations for 90 days. The Full Driving
+            Class Pass also includes theory practice alongside MTB challenges and instructor demos.
           </p>
           <p className="mt-3 text-2xl font-black text-emerald-300">KES {priceKes}</p>
           <p className="mt-1 text-xs text-slate-400">

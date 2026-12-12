@@ -224,7 +224,7 @@ export default function InstructorPanel({
                     </div>
                     <p className="text-[11px] text-slate-300">
                       Unlock this individual challenge for <strong>KES {currentChallenge.price}</strong> or get a{' '}
-                      <strong>90-Day Pass (KES {passPriceKes})</strong> to access every custom challenge &amp; Instructor Demo.
+                      <strong>90-Day Full Pass (KES {passPriceKes})</strong> for custom challenges, instructor demos, and full NTSA Theory Practice.
                     </p>
                     <button
                       type="button"

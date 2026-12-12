@@ -147,7 +147,7 @@ export async function deliverPaymentStatusEmail(adminDb, checkoutRequestId, paym
   const completed = payment.status === 'COMPLETED';
   const planDescription =
     payment.plan === 'pass90'
-      ? '90-day full-access pass'
+      ? '90-day Full Driving Class Pass (including full NTSA Theory Practice)'
       : payment.plan === 'theory90'
         ? '90-day NTSA Theory Practice Pass'
         : `custom challenge${payment.challengeTitle ? `: ${payment.challengeTitle}` : ''}`;

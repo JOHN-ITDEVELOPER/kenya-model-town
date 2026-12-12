@@ -17,6 +17,7 @@ import {
 } from 'firebase/firestore';
 import { auth, db, isFirebaseConfigured } from './firebase.js';
 import { isUserAdmin } from './challengeService.js';
+import { getTheoryAccessExpiryMs } from '../utils/theoryUtils.js';
 
 const USERS_COLLECTION = 'users';
 const SETTINGS_COLLECTION = 'settings';
@@ -58,10 +59,10 @@ export const getRemainingPassDays = (userProfile) => {
 };
 
 export const hasActiveTheoryPass = (userProfile) =>
-  toMillis(userProfile?.theoryPassExpiresAt) > Date.now();
+  getTheoryAccessExpiryMs(userProfile) > Date.now();
 
 export const getRemainingTheoryPassDays = (userProfile) => {
-  const expiresMs = toMillis(userProfile?.theoryPassExpiresAt);
+  const expiresMs = getTheoryAccessExpiryMs(userProfile);
   if (!expiresMs || expiresMs <= Date.now()) return 0;
   return Math.ceil((expiresMs - Date.now()) / (1000 * 60 * 60 * 24));
 };

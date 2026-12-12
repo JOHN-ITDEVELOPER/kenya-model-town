@@ -376,7 +376,8 @@ export default function TheoryPracticePage() {
       })
       .catch((error) => {
         if (active) {
-          setLoadError(error.message || 'Could not load questions from Firebase.');
+          console.error('Could not load theory practice questions:', error);
+          setLoadError(error.message || 'Could not load practice questions. Please try again later.');
           setLoading(false);
         }
       });
@@ -388,7 +389,7 @@ export default function TheoryPracticePage() {
   const handleSignInAndPurchase = async () => {
     setAuthError('');
     if (!auth || !googleProvider) {
-      setAuthError('Firebase sign-in is not configured for this website.');
+      setAuthError('Sign-in is temporarily unavailable. Please try again later.');
       return;
     }
     try {
@@ -400,7 +401,7 @@ export default function TheoryPracticePage() {
       setPurchaseModalOpen(true);
     } catch (error) {
       console.error('Theory pass sign-in failed:', error);
-      setAuthError(error.message || 'Google sign-in failed. Please try again.');
+      setAuthError('Google sign-in failed. Please try again later.');
     }
   };
 
@@ -491,7 +492,9 @@ export default function TheoryPracticePage() {
 
   const startExam = () => {
     if (!hasFullAccess) {
-      setAuthError('An active 90-day Theory Practice Pass is required for mock examinations.');
+      setAuthError(
+        'An active 90-day Full Driving Class Pass or Theory Practice Pass is required for mock examinations.'
+      );
       return;
     }
     try {
@@ -610,7 +613,7 @@ export default function TheoryPracticePage() {
         {loading && (
           <div className={`${cardClass} p-8 text-center`} role="status">
             <p className="font-semibold text-white">Loading questions</p>
-            <p className="mt-2 text-sm text-slate-400">Connecting to the Firestore question bank.</p>
+            <p className="mt-2 text-sm text-slate-400">Loading the question bank.</p>
           </div>
         )}
 
@@ -622,9 +625,7 @@ export default function TheoryPracticePage() {
                 <h1 className="text-lg font-black text-white">Question bank unavailable</h1>
                 <p className="mt-2 text-sm leading-relaxed text-slate-300">{loadError}</p>
                 <p className="mt-3 text-xs leading-relaxed text-slate-400">
-                  Configure the Firebase web app, deploy the Firestore rules, then run
-                  <code className="mx-1 rounded bg-slate-800 px-1.5 py-0.5 text-emerald-200">npm run seed:theory</code>
-                  with the server-side Firebase service account configured.
+                  Please try again shortly. If the problem continues, contact support.
                 </p>
                 <button type="button" className={`${secondaryButtonClass} mt-4`} onClick={() => window.location.reload()}>
                   Try again
@@ -644,7 +645,7 @@ export default function TheoryPracticePage() {
         {!loading && loadError && progress.activeExam && (
           <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-500/40 bg-amber-500/10 p-4 text-sm text-amber-100" role="status">
             <p>
-              Could not verify your Theory Pass with Firebase. Your saved mock is preserved locally;
+              Could not verify your theory access. Your saved mock is preserved locally;
               reconnect and refresh to verify access before resuming.
             </p>
             <button type="button" className={secondaryButtonClass} onClick={() => window.location.reload()}>
@@ -667,7 +668,8 @@ export default function TheoryPracticePage() {
                   </h1>
                   <p className="mt-3 text-sm leading-relaxed text-slate-300 sm:text-base">
                     Build confidence with category-based practice or take a timed 30-question mock.
-                    Explanations and source references help you learn after each answer.
+                    Explanations and source references help you learn after each answer. Start with
+                    the free sample; the Full Driving Class Pass includes the complete bank.
                   </p>
                 </div>
                 <div className="flex flex-col gap-3 sm:min-w-56">
@@ -692,9 +694,14 @@ export default function TheoryPracticePage() {
                     >
                       <KeyRound className="h-4 w-4" aria-hidden="true" />
                       {monetizationSettings.theoryPassPriceKes > 0
-                        ? `Unlock all · KES ${monetizationSettings.theoryPassPriceKes}`
-                        : 'Full access coming soon'}
+                        ? `Theory-only pass · KES ${monetizationSettings.theoryPassPriceKes}`
+                        : 'Theory-only pass unavailable'}
                     </button>
+                  )}
+                  {!hasFullAccess && (
+                    <a href="/" className={`${secondaryButtonClass} text-center`}>
+                      See Full Driving Class Pass
+                    </a>
                   )}
                   {activeExam && (
                     <button type="button" className={secondaryButtonClass} onClick={() => setMode('exam')}>
@@ -719,7 +726,7 @@ export default function TheoryPracticePage() {
                 )}
                 {theoryPassActive && (
                   <span className="rounded-full border border-emerald-700/50 bg-emerald-500/10 px-2.5 py-1 font-bold text-emerald-300">
-                    Full Theory Pass active
+                    Full theory access active
                     {!isUserAdmin(firebaseUser) && ` · ${getRemainingTheoryPassDays(userProfile)} days left`}
                   </span>
                 )}
@@ -747,7 +754,7 @@ export default function TheoryPracticePage() {
                   <p className="mt-1 text-sm text-slate-400">
                     {hasFullAccess
                       ? 'Choose any category. Questions are shuffled and won’t repeat until you finish that session.'
-                      : 'Try the free sample. The 90-day Theory Pass unlocks every question and mock examinations.'}
+                      : 'Try the free sample. Full access is included with the 90-day Full Driving Class Pass or a standalone Theory Practice Pass.'}
                   </p>
                 </div>
                 <div className="flex flex-wrap gap-2">
@@ -873,10 +880,11 @@ export default function TheoryPracticePage() {
                 <div>
                   <h2 className="text-lg font-black text-white">Unlock the complete theory bank</h2>
                   <p className="mt-1 text-sm text-slate-400">
-                    The 90-day pass includes every topic and timed mock examinations.
+                    Included with the 90-day Full Driving Class Pass, or available through the
+                    standalone 90-day Theory Practice Pass.
                     {monetizationSettings.theoryPassPriceKes > 0
-                      ? ` Price: KES ${monetizationSettings.theoryPassPriceKes}.`
-                      : ' Sales have not been enabled yet.'}
+                      ? ` Theory-only price: KES ${monetizationSettings.theoryPassPriceKes}.`
+                      : ' Theory-only sales have not been enabled yet.'}
                   </p>
                 </div>
                 <button
@@ -889,8 +897,13 @@ export default function TheoryPracticePage() {
                   }}
                 >
                   <KeyRound className="h-4 w-4" aria-hidden="true" />
-                  {monetizationSettings.theoryPassPriceKes > 0 ? 'Get Theory Pass' : 'Coming soon'}
+                  {monetizationSettings.theoryPassPriceKes > 0
+                    ? 'Get Theory-only Pass'
+                    : 'Theory-only unavailable'}
                 </button>
+                <a href="/" className={secondaryButtonClass}>
+                  See Full Driving Class Pass
+                </a>
               </section>
             )}
           </section>
@@ -1118,7 +1131,9 @@ export default function TheoryPracticePage() {
         )}
         {!loading && !loadError && !hasFullAccess && mode === 'exam' && activeExam && (
           <div className={`${cardClass} p-6 text-center`}>
-            <p className="text-white">An active Theory Practice Pass is required to resume this mock examination.</p>
+            <p className="text-white">
+              An active Full Driving Class Pass or Theory Practice Pass is required to resume this mock examination.
+            </p>
             <button type="button" className={`${buttonClass} mt-4`} onClick={() => setMode('dashboard')}>Return to dashboard</button>
           </div>
         )}

@@ -65,10 +65,11 @@ export default function TermsPage() {
             <strong>Free &amp; Paid Content:</strong> The 10 built-in simulator challenges (Q1–Q10),
             Instructor Sandbox, study guides, and the available theory-question preview are free to
             use. Optional custom challenges may be unlocked individually at the displayed KES price,
-            or with the MTB <strong>90-day full pass</strong> (default <strong>KES 300</strong>, or
-            the current checkout price). Access to the full NTSA theory question bank requires a
-            separate <strong>90-day Theory Practice Pass</strong> at the price shown at checkout.
-            The Theory Practice Pass does not unlock paid MTB challenges.
+            or with the <strong>90-day Full Driving Class Pass</strong> (default <strong>KES 300</strong>,
+            or the current checkout price). This full pass includes paid custom challenges,
+            instructor demos, and the complete NTSA theory question bank. Learners who only want
+            theory access may buy the separate <strong>90-day Theory Practice Pass</strong> at the
+            price shown at checkout; it does not unlock paid MTB challenges.
           </li>
           <li>
             <strong>M-Pesa Checkout:</strong> Payments are processed in Kenyan Shillings (KES) via
@@ -94,7 +95,7 @@ export default function TermsPage() {
         <h2 className="text-xl font-bold text-white">5. Acceptable Use</h2>
         <p className="text-slate-300">You agree not to:</p>
         <ul className="list-disc list-inside space-y-1.5 text-slate-300">
-          <li>Attempt to bypass payment checks, Firebase security rules, or authentication.</li>
+          <li>Attempt to bypass payment checks, access controls, or authentication.</li>
           <li>Scrape, copy, overload, or disrupt the website or its API endpoints.</li>
           <li>Use the service for any unlawful purpose.</li>
         </ul>

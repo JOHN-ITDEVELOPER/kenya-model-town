@@ -7,7 +7,7 @@ const THEORY_BANKS_COLLECTION = 'theoryQuestionBanks';
 
 export async function fetchTheoryQuestions(user) {
   if (!isFirebaseConfigured || !db) {
-    throw new Error('Firebase is not configured. Add the Firebase web app settings before loading theory practice.');
+    throw new Error('Practice questions are temporarily unavailable. Please try again later.');
   }
 
   const previewQuery = query(
@@ -15,10 +15,17 @@ export async function fetchTheoryQuestions(user) {
     where('active', '==', true),
     where('isPreview', '==', true)
   );
-  const [previewSnapshot, banksSnapshot] = await Promise.all([
-    getDocs(previewQuery),
-    getDocs(collection(db, THEORY_BANKS_COLLECTION))
-  ]);
+  let previewSnapshot;
+  let banksSnapshot;
+  try {
+    [previewSnapshot, banksSnapshot] = await Promise.all([
+      getDocs(previewQuery),
+      getDocs(collection(db, THEORY_BANKS_COLLECTION))
+    ]);
+  } catch (error) {
+    console.error('Could not load theory practice content:', error);
+    throw new Error('Could not load practice questions. Please try again later.');
+  }
   const totalAvailable = banksSnapshot.docs.reduce(
     (total, bankDoc) => total + (Number(bankDoc.data().questions_in_batch) || 0),
     0

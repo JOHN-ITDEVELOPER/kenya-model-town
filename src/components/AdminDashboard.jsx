@@ -444,7 +444,7 @@ export default function AdminDashboard({
               90-Day Unlock-All Pass Price (3 Months Full Driving School Term)
             </div>
             <div className="text-[11px] text-slate-400">
-              Unlocks all paid custom challenges for {PASS_DURATION_DAYS} days via automatic Daraja M-Pesa STK Push checkout.
+              Includes all paid custom challenges, instructor demos, and full NTSA Theory Practice for {PASS_DURATION_DAYS} days.
             </div>
           </div>
         </div>
@@ -487,7 +487,8 @@ export default function AdminDashboard({
               90-Day NTSA Theory Practice Pass
             </div>
             <div className="text-[11px] text-slate-400">
-              Unlocks the full question bank. Set KES 0 to keep sales disabled.
+              Standalone theory-only access. The Full Driving Class Pass also includes the full question bank.
+              Set KES 0 to disable this separate purchase.
             </div>
           </div>
         </div>
@@ -617,7 +618,7 @@ export default function AdminDashboard({
                 <th className="py-2.5 px-3">Last Active</th>
                 <th className="py-2.5 px-3">Progress</th>
                 <th className="py-2.5 px-3">90-Day Pass</th>
-                <th className="py-2.5 px-3">Theory Pass</th>
+                <th className="py-2.5 px-3">Theory Access</th>
                 <th className="py-2.5 px-3">Single Unlocks</th>
                 <th className="py-2.5 px-3 text-right">Admin Actions</th>
               </tr>

@@ -3,8 +3,10 @@ import {
   verifyFirebaseBearerToken,
   assertUserAccountActive
 } from '../_lib/firebaseAdmin.js';
-import { toMillisSafe } from '../_lib/fulfillPayment.js';
-import { validateTheoryQuestionBank } from '../../src/utils/theoryUtils.js';
+import {
+  getTheoryAccessExpiryMs,
+  validateTheoryQuestionBank
+} from '../../src/utils/theoryUtils.js';
 
 const QUESTION_COLLECTION = 'theoryQuestions';
 const ADMIN_EMAIL = (
@@ -27,9 +29,11 @@ export default async function handler(req, res) {
     const isAdmin = (decodedUser.email || '').toLowerCase() === ADMIN_EMAIL;
     if (
       !isAdmin &&
-      (!userSnap.exists || toMillisSafe(userSnap.data?.theoryPassExpiresAt) <= Date.now())
+      (!userSnap.exists || getTheoryAccessExpiryMs(userSnap.data) <= Date.now())
     ) {
-      return res.status(403).json({ error: 'An active 90-day Theory Practice Pass is required.' });
+      return res.status(403).json({
+        error: 'An active 90-day Full Driving Class Pass or Theory Practice Pass is required.'
+      });
     }
 
     const questions = (await adminDb.listDocs(QUESTION_COLLECTION))
@@ -46,8 +50,12 @@ export default async function handler(req, res) {
     return res.status(200).json({ questions, totalAvailable });
   } catch (error) {
     console.error('Paid theory question request failed:', error);
-    return res.status(error.statusCode || 500).json({
-      error: error.message || 'Could not load paid theory questions.'
+    const statusCode = error.statusCode || 500;
+    return res.status(statusCode).json({
+      error:
+        statusCode >= 500
+          ? 'Could not load practice questions right now. Please try again later.'
+          : error.message || 'Could not load paid theory questions.'
     });
   }
 }

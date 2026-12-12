@@ -42,7 +42,7 @@ export default function PrivacyPolicyPage() {
           <li>
             <strong>Learning &amp; Access Records:</strong> When signed in, we store your completed
             challenge IDs, attempt and pass counts, unlocked custom challenge IDs, 90-day pass
-            expiry timestamp, Theory Practice Pass expiry timestamp, welcome email delivery status,
+            expiry timestamp, standalone Theory Practice Pass expiry timestamp, welcome email delivery status,
             and timestamps of account creation and last activity. Theory practice answers and mock
             history are stored in your browser&apos;s local storage and are not synced to your
             account.
@@ -86,8 +86,8 @@ export default function PrivacyPolicyPage() {
           </li>
           <li>
             <strong>Processing M-Pesa payments (Performance of a Contract):</strong> Initiating STK
-            Push prompts, verifying payment completion, and unlocking paid challenges, the MTB
-            90-day pass, or the separate Theory Practice Pass.
+            Push prompts, verifying payment completion, and unlocking paid challenges, the 90-day
+            Full Driving Class Pass (including theory practice), or the separate Theory-only Pass.
           </li>
           <li>
             <strong>Account and payment notifications (Performance of a Contract):</strong> Sending

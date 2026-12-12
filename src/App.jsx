@@ -365,7 +365,7 @@ export default function App() {
 
   const handleGoogleSignIn = async () => {
     if (!isFirebaseConfigured || !auth || !googleProvider) {
-      alert('Firebase credentials not detected. Please verify your Firebase environment variables on Vercel or in .env.');
+      alert('Sign-in is temporarily unavailable. Please try again later.');
       return;
     }
     try {
@@ -373,18 +373,9 @@ export default function App() {
     } catch (err) {
       console.error('Sign in error:', err);
       if (err.code === 'auth/unauthorized-domain') {
-        const hostname = typeof window !== 'undefined' ? window.location.hostname : 'your Vercel domain';
-        alert(
-          'Google Sign In Blocked: Unauthorized Domain!\n\n' +
-          'Firebase Authentication requires your deployment domain to be whitelisted.\n\n' +
-          'To fix this in 30 seconds:\n' +
-          '1. Go to Firebase Console -> Authentication -> Settings -> Authorized domains.\n' +
-          '2. Click "Add domain".\n' +
-          '3. Enter: ' + hostname + '\n' +
-          '4. Click Save and try signing in again!'
-        );
+        alert('Google sign-in is unavailable on this domain. Please contact support.');
       } else {
-        alert(`Google Sign In failed: ${err.message}`);
+        alert('Google sign-in failed. Please try again later.');
       }
     }
   };
@@ -1203,15 +1194,24 @@ export default function App() {
           <details className="relative">
             <summary className="list-none cursor-pointer px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-500/15 border border-emerald-400/40 text-emerald-300 hover:bg-emerald-500/25 transition flex items-center gap-1.5 [&::-webkit-details-marker]:hidden">
               <BookOpen className="w-3.5 h-3.5" aria-hidden="true" />
-              Theory &amp; Learning
+              NTSA Theory Practice
               <ChevronDown className="w-3.5 h-3.5" aria-hidden="true" />
             </summary>
             <nav
-              aria-label="Theory and learning guides"
+              aria-label="NTSA theory practice and learning guides"
               className="absolute left-0 top-full z-50 mt-2 w-72 max-w-[calc(100vw-2rem)] rounded-xl border border-slate-700 bg-slate-900 p-2 shadow-2xl"
             >
+              <a
+                href="/theory-practice"
+                className="mb-2 block rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-2.5 py-2 hover:bg-emerald-500/15 transition"
+              >
+                <span className="block text-xs font-black text-emerald-200">NTSA Theory Practice</span>
+                <span className="mt-0.5 block text-[11px] leading-snug text-slate-300">
+                  Try the free sample, practise by topic, or take a timed mock exam.
+                </span>
+              </a>
               <p className="px-2 py-1.5 text-[10px] font-black uppercase tracking-wider text-slate-400">
-                Driving theory guides
+                More driving theory guides
               </p>
               {GUIDE_LINKS.map((guide) => (
                 <a
@@ -1605,7 +1605,7 @@ export default function App() {
                       <strong className="text-emerald-300">
                         90-Day Pass (KES {monetizationSettings.passPriceKes})
                       </strong>{' '}
-                      to unlock every custom challenge for your entire 3-month driving class!
+                      for all custom challenges, instructor demos, and full NTSA Theory Practice for 90 days.
                     </p>
                   </div>
                   <div className="flex flex-col sm:flex-row gap-2 pt-1">

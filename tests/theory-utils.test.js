@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
   createExamSession,
+  getTheoryAccessExpiryMs,
   scoreExam,
   validateTheoryQuestionBank
 } from '../src/utils/theoryUtils.js';
@@ -19,6 +20,25 @@ function buildQuestions(count = 40) {
     explanation: 'Explanation'
   }));
 }
+
+test('full driving and standalone theory passes both grant theory access until the later expiry', () => {
+  const fullPassExpiry = Date.now() + 60_000;
+  const theoryPassExpiry = Date.now() + 120_000;
+  assert.equal(getTheoryAccessExpiryMs({ passExpiresAt: fullPassExpiry }), fullPassExpiry);
+  assert.equal(
+    getTheoryAccessExpiryMs({
+      passExpiresAt: fullPassExpiry,
+      theoryPassExpiresAt: theoryPassExpiry
+    }),
+    theoryPassExpiry
+  );
+  const expiredPass = Date.now() - 1;
+  assert.equal(getTheoryAccessExpiryMs({ passExpiresAt: expiredPass }), expiredPass);
+  assert.equal(
+    getTheoryAccessExpiryMs({ passExpiresAt: { seconds: Math.floor(fullPassExpiry / 1000) } }),
+    Math.floor(fullPassExpiry / 1000) * 1000
+  );
+});
 
 test('question bank validation rejects duplicate ids and answer mapping errors', () => {
   assert.throws(() => validateTheoryQuestionBank([]), /empty/);

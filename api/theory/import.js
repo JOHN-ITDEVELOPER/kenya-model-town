@@ -89,8 +89,12 @@ export default async function handler(req, res) {
     if (!error.statusCode || error.statusCode >= 500) {
       console.error('Theory question batch import failed:', error);
     }
-    return res.status(error.statusCode || 500).json({
-      error: error.message || 'Could not import the theory question batch.'
+    const statusCode = error.statusCode || 500;
+    return res.status(statusCode).json({
+      error:
+        statusCode >= 500
+          ? 'Could not import this question batch right now. Please try again later.'
+          : error.message || 'Could not import the theory question batch.'
     });
   }
 }
